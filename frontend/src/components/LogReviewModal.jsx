@@ -170,7 +170,7 @@ export default function LogReviewModal({ log, onClose, onAction, readOnly = fals
                   Reject
                 </button>
                 <button className="btn btn-primary" onClick={handleApprove} disabled={loading}>
-                  {loading ? <span className="spinner spinner-sm" /> : ' Approve'}
+                  {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : ' Approve'}
                 </button>
               </div>
             )}
@@ -198,7 +198,7 @@ export default function LogReviewModal({ log, onClose, onAction, readOnly = fals
                     Back
                   </button>
                   <button className="btn btn-danger" onClick={handleReject} disabled={loading}>
-                    {loading ? <span className="spinner spinner-sm" /> : 'Confirm Rejection'}
+                    {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : 'Confirm Rejection'}
                   </button>
                 </div>
               </div>

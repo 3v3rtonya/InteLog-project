@@ -125,7 +125,7 @@ export default function AttachmentDateModal({ changesRemaining = 3, onSaved }) {
           disabled={loading || !startDate || !endDate}
           style={{ fontSize: '1rem', padding: '12px' }}
         >
-          {loading ? <span className="spinner spinner-sm" /> : ' Save Attachment Dates'}
+          {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : ' Save Attachment Dates'}
         </button>
       </div>
     </div>

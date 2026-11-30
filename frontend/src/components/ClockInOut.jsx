@@ -109,7 +109,7 @@ export default function ClockInOut() {
           {!clocked_in && (
             <button className="btn btn-primary" onClick={handleClockIn} disabled={acting}>
               {acting
-                ? <span className="spinner spinner-sm" />
+                ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} />
                 : <><LogIn size={16} style={{ marginRight: 6 }} />Clock In</>
               }
             </button>
@@ -119,7 +119,7 @@ export default function ClockInOut() {
           {clocked_in && !clocked_out && (
             <button className="btn btn-secondary" onClick={handleClockOut} disabled={acting}>
               {acting
-                ? <span className="spinner spinner-sm" />
+                ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} />
                 : <><LogOut size={16} style={{ marginRight: 6 }} />Clock Out</>
               }
             </button>
@@ -129,7 +129,7 @@ export default function ClockInOut() {
           {can_reclock && (
             <button className="btn btn-primary" onClick={handleClockIn} disabled={acting}>
               {acting
-                ? <span className="spinner spinner-sm" />
+                ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} />
                 : <><RefreshCw size={16} style={{ marginRight: 6 }} />Clock Back In</>
               }
             </button>

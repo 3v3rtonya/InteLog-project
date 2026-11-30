@@ -351,10 +351,10 @@ export default function LogbookEntryForm() {
             disabled={loading || assessing} 
             type="button"
           >
-            {assessing ? <span className="spinner spinner-sm" /> : <><Wand2 size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Pre-Assess with AI</>}
+            {assessing ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><Wand2 size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Pre-Assess with AI</>}
           </button>
           <button type="button" className="btn btn-secondary" onClick={saveDraft} disabled={loading || assessing}>
-            {loading ? <span className="spinner spinner-sm" /> : <><Save size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Save Draft</>}
+            {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><Save size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Save Draft</>}
           </button>
           <button
             type="button"
@@ -362,7 +362,7 @@ export default function LogbookEntryForm() {
             onClick={handleSubmit}
             disabled={loading}
           >
-            {loading ? <span className="spinner spinner-sm" /> : <><Send size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Submit for Approval</>}
+            {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><Send size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Submit for Approval</>}
           </button>
           <button className="btn btn-outline" onClick={() => navigate('/intern/logs')} disabled={loading}>
             Cancel

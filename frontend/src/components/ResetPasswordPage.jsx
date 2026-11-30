@@ -143,7 +143,7 @@ export default function ResetPasswordPage() {
           </div>
 
           <button className="btn btn-primary btn-full btn-lg" type="submit" disabled={loading || strength < 4 || password !== confirm}>
-            {loading ? <span className="spinner spinner-sm" aria-hidden="true" /> : 'Reset Password'}
+            {loading ? <span className="spinner spinner-sm" aria-hidden="true" style={{ borderTopColor: '#FFD700' }} /> : 'Reset Password'}
           </button>
 
           <p style={{ textAlign: 'center', marginTop: 12, fontSize: '0.875rem' }}>

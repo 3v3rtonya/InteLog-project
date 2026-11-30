@@ -95,7 +95,7 @@ function PromoteCoordinatorModal({ onClose, onCreated }) {
         <div className="modal-footer">
           <button className="btn btn-ghost" onClick={onClose} disabled={loading}>Cancel</button>
           <button className="btn btn-primary" onClick={handlePromote} disabled={loading || !selectedId}>
-            {loading ? 'Promoting…' : 'Promote to Coordinator'}
+            {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : 'Promote to Coordinator'}
           </button>
         </div>
       </div>
@@ -171,6 +171,7 @@ export default function UserManagement() {
   }
 
   const handleSave = async () => {
+    setLoading(true)
     try {
       await apiUpdateUser(editModal.user.id, {
         full_name:  editForm.full_name,
@@ -184,6 +185,8 @@ export default function UserManagement() {
       load(page)
     } catch (err) {
       showToast(err.response?.data?.detail || 'Save failed', 'error')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -487,7 +490,9 @@ export default function UserManagement() {
 
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={() => setEditModal(null)}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave}>Save Changes</button>
+              <button className="btn btn-primary" onClick={handleSave} disabled={loading}>
+                {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : 'Save Changes'}
+              </button>
             </div>
           </div>
         </div>

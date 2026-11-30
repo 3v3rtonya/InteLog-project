@@ -125,7 +125,7 @@ export default function GeofencePin() {
               <input className="form-input" style={{ flex: 1, minWidth: 120 }} value={form.latitude} onChange={e => setForm(f => ({ ...f, latitude: e.target.value }))} placeholder="Latitude" />
               <input className="form-input" style={{ flex: 1, minWidth: 120 }} value={form.longitude} onChange={e => setForm(f => ({ ...f, longitude: e.target.value }))} placeholder="Longitude" />
               <button type="button" className="btn btn-secondary" onClick={getLocation} disabled={locating}>
-                {locating ? <span className="spinner spinner-sm" /> : (
+                {locating ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : (
                   <><img src="/icon-location.svg" alt="" style={{ width: '1em', height: '1em', verticalAlign: 'middle', marginRight: 5 }} />Use My Location</>
                 )}
               </button>
@@ -150,7 +150,7 @@ export default function GeofencePin() {
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             <button className="btn btn-secondary" onClick={() => setShowForm(false)} disabled={pinning}>Cancel</button>
             <button className="btn btn-primary" onClick={handlePin} disabled={pinning}>
-              {pinning ? <span className="spinner spinner-sm" /> : (isRepin ? 'Update Location' : 'Pin Location')}
+              {pinning ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : (isRepin ? 'Update Location' : 'Pin Location')}
             </button>
           </div>
         </div>

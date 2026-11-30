@@ -93,7 +93,7 @@ export default function CoordinatorAllocatePage() {
                 disabled={!canBulkAssign || assigning}
                 onClick={handleBulkAssign}
               >
-                {assigning ? 'Assigning...' : `Bulk Assign (${checked.size})`}
+                {assigning ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : `Bulk Assign (${checked.size})`}
               </button>
               {!canBulkAssign && checked.size > 0 && (
                 <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
@@ -126,7 +126,7 @@ export default function CoordinatorAllocatePage() {
                     </td>
                     <td><strong>{intern.full_name}</strong></td>
                     <td style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>
-                      {intern.student_id || '—'}
+                      {intern.student_id || 'ï¿½'}
                     </td>
                     <td>
                       <select

@@ -308,7 +308,7 @@ export default function ProfileDrawer({ onClose }) {
             onClick={tab === 'profile' ? saveProfile : tab === 'location' ? saveLocation : savePassword}
             disabled={saving || savingLocation}
           >
-            {(saving || savingLocation) ? <span className="spinner spinner-sm" /> : 'Save Changes'}
+            {(saving || savingLocation) ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : 'Save Changes'}
           </button>
         </div>
       </div>

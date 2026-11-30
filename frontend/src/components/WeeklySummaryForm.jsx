@@ -151,10 +151,10 @@ export default function WeeklySummaryForm() {
         {isDraft && (
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <button className="btn btn-secondary" onClick={saveDraft} disabled={loading}>
-              {loading ? <span className="spinner spinner-sm" /> : <><Save size={15} style={{ marginRight: 6 }} />Save Draft</>}
+              {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><Save size={15} style={{ marginRight: 6 }} />Save Draft</>}
             </button>
             <button className="btn btn-primary" onClick={submit} disabled={loading || !id}>
-              {loading ? <span className="spinner spinner-sm" /> : <><Send size={15} style={{ marginRight: 6 }} />Submit for Review</>}
+              {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><Send size={15} style={{ marginRight: 6 }} />Submit for Review</>}
             </button>
             <button className="btn btn-outline" onClick={() => navigate(-1)} disabled={loading}>Cancel</button>
           </div>

@@ -65,7 +65,7 @@ export default function ForgotPasswordForm({ onBack }) {
       </div>
 
       <button className="btn btn-primary btn-full btn-lg" type="submit" disabled={loading}>
-        {loading ? <span className="spinner spinner-sm" aria-hidden="true" /> : 'Send Reset Link'}
+        {loading ? <span className="spinner spinner-sm" aria-hidden="true" style={{ borderTopColor: '#FFD700' }} /> : 'Send Reset Link'}
       </button>
 
       <p style={{ textAlign: 'center', marginTop: 12, fontSize: '0.875rem' }}>

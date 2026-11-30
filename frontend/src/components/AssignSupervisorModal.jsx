@@ -87,7 +87,7 @@ export default function AssignSupervisorModal({ intern, onClose }) {
             onClick={handleConfirm}
             disabled={loading || !lecturerId || fetching}
           >
-            {loading ? <span className="spinner spinner-sm" /> : 'Assign to Lecturer'}
+            {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : 'Assign to Lecturer'}
           </button>
         </div>
       </div>

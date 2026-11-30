@@ -104,10 +104,10 @@ export default function WeeklySummaryReview() {
         {!alreadyReviewed ? (
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <button className="btn btn-primary" onClick={() => review('approved')} disabled={acting}>
-              {acting ? <span className="spinner spinner-sm" /> : <><CheckCircle size={15} style={{ marginRight: 6 }} />Approve</>}
+              {acting ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><CheckCircle size={15} style={{ marginRight: 6 }} />Approve</>}
             </button>
             <button className="btn btn-danger" onClick={() => review('rejected')} disabled={acting}>
-              {acting ? <span className="spinner spinner-sm" /> : <><XCircle size={15} style={{ marginRight: 6 }} />Reject</>}
+              {acting ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><XCircle size={15} style={{ marginRight: 6 }} />Reject</>}
             </button>
             <button className="btn btn-outline" onClick={() => navigate(-1)} disabled={acting}>Cancel</button>
           </div>

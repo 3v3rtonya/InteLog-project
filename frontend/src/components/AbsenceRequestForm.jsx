@@ -145,7 +145,7 @@ export default function AbsenceRequestForm({ onClose, onSubmitted }) {
         <div className="modal-footer">
           <button className="btn btn-secondary" onClick={onClose} disabled={loading}>Cancel</button>
           <button className="btn btn-primary" onClick={handleSubmit} disabled={loading}>
-            {loading ? <span className="spinner spinner-sm" /> : 'Submit Absence'}
+            {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : 'Submit Absence'}
           </button>
         </div>
       </div>
