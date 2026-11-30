@@ -17,6 +17,7 @@ export default function LogReviewModal({ log, onClose, onAction, readOnly = fals
   const [step, setStep] = useState('review') // review | reject
   const [rejectReason, setRejectReason] = useState('')
   const [loading, setLoading] = useState(false)
+  const [lightbox, setLightbox] = useState(null)
 
   const handleApprove = async () => {
     setLoading(true)
@@ -130,8 +131,28 @@ export default function LogReviewModal({ log, onClose, onAction, readOnly = fals
                   className="gallery-img"
                   src={`/api/uploads/${img.file_path?.split(/[/\\]/).pop()}`}
                   alt={img.original_filename || 'Evidence photo'}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setLightbox('/api/uploads/' + img.file_path?.split(/[/\\]/).pop())}
                 />
               ))}
+            </div>
+          </div>
+        )}
+
+        {lightbox && (
+          <div
+            className="modal-overlay"
+            onClick={() => setLightbox(null)}
+            style={{ zIndex: 1100 }}
+          >
+            <div onClick={e => e.stopPropagation()} style={{ position: 'relative', maxWidth: '90vw', maxHeight: '90vh' }}>
+              <img src={lightbox} alt="Full size evidence" style={{ maxWidth: '90vw', maxHeight: '85vh', objectFit: 'contain', borderRadius: 8 }} />
+              <button
+                className="modal-close"
+                onClick={() => setLightbox(null)}
+                style={{ position: 'absolute', top: -12, right: -12, background: '#fff', borderRadius: '50%', border: '2px solid #ccc', width: 32, height: 32 }}
+                aria-label="Close lightbox"
+              />
             </div>
           </div>
         )}

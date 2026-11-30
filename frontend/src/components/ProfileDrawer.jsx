@@ -1,8 +1,9 @@
 ﻿import { useState, useRef } from 'react'
 import { useAuth } from '../App'
-import { apiUpdateProfile, apiUploadAvatar, apiChangePassword } from '../services/api'
+import { apiUpdateProfile, apiUploadAvatar, apiChangePassword, apiUpdateAttachmentLocation } from '../services/api'
 import { useToast } from './Toast'
-import { User, Pencil } from 'lucide-react'
+import { User, Pencil, ChevronDown } from 'lucide-react'
+import KENYA_COUNTIES from '../constants/kenyaCounties'
 
 export default function ProfileDrawer({ onClose }) {
   const { user, login } = useAuth()
@@ -16,6 +17,14 @@ export default function ProfileDrawer({ onClose }) {
     phone: user?.phone || '',
   })
   const [passwords, setPasswords] = useState({ current_password: '', new_password: '', confirm: '' })
+  const [locationForm, setLocationForm] = useState({
+    attachment_org_name: user?.attachment_org_name || '',
+    attachment_building: user?.attachment_building || '',
+    attachment_area: user?.attachment_area || '',
+    attachment_county: user?.attachment_county || '',
+    attachment_postal: user?.attachment_postal || '',
+  })
+  const [savingLocation, setSavingLocation] = useState(false)
   const [avatarPreview, setAvatarPreview] = useState(null)
   const [avatarFile, setAvatarFile] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -83,6 +92,27 @@ export default function ProfileDrawer({ onClose }) {
       const detail = err.response?.data?.detail || 'Failed to change password'
       showToast(detail, 'error')
     } finally { setSaving(false) }
+  }
+
+  const saveLocation = async () => {
+    setSavingLocation(true)
+    try {
+      const { data } = await apiUpdateAttachmentLocation({
+        attachment_org_name: locationForm.attachment_org_name.trim(),
+        attachment_building: locationForm.attachment_building.trim(),
+        attachment_area: locationForm.attachment_area.trim(),
+        attachment_county: locationForm.attachment_county,
+        attachment_postal: locationForm.attachment_postal.trim(),
+      })
+      const token = sessionStorage.getItem('access_token')
+      login({ access_token: token, user: data })
+      showToast('Attachment location updated', 'success')
+    } catch (err) {
+      const detail = err.response?.data?.detail
+      showToast(typeof detail === 'string' ? detail : 'Failed to update location', 'error')
+    } finally {
+      setSavingLocation(false)
+    }
   }
 
   return (
@@ -157,6 +187,11 @@ export default function ProfileDrawer({ onClose }) {
           <button className={'auth-tab' + (tab === 'password' ? ' active' : '')} onClick={() => setTab('password')}>
             Change Password
           </button>
+          {user?.role === 'intern' && (
+            <button className={'auth-tab' + (tab === 'location' ? ' active' : '')} onClick={() => setTab('location')}>
+              Attachment Location
+            </button>
+          )}
         </div>
 
         {/* Content */}
@@ -202,6 +237,67 @@ export default function ProfileDrawer({ onClose }) {
               </div>
             </>
           )}
+
+          {tab === 'location' && user?.role === 'intern' && (
+            <>
+              <div style={{ marginBottom: 16, padding: '10px 12px', background: 'var(--bg-secondary)', borderRadius: 8, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                This is where you are currently doing your industrial attachment.
+              </div>
+              <div className="form-group">
+                <label className="form-label">Organization / Department *</label>
+                <input
+                  className="form-input"
+                  value={locationForm.attachment_org_name}
+                  onChange={e => setLocationForm(f => ({ ...f, attachment_org_name: e.target.value }))}
+                  placeholder="e.g. Dept. of Labour and Social Protection"
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Building Name *</label>
+                <input
+                  className="form-input"
+                  value={locationForm.attachment_building}
+                  onChange={e => setLocationForm(f => ({ ...f, attachment_building: e.target.value }))}
+                  placeholder="e.g. NSSF Building"
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Area / Estate *</label>
+                <input
+                  className="form-input"
+                  value={locationForm.attachment_area}
+                  onChange={e => setLocationForm(f => ({ ...f, attachment_area: e.target.value }))}
+                  placeholder="e.g. Upperhill"
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">County *</label>
+                <div style={{ position: 'relative' }}>
+                  <select
+                    className="form-input"
+                    value={locationForm.attachment_county}
+                    onChange={e => setLocationForm(f => ({ ...f, attachment_county: e.target.value }))}
+                    style={{ appearance: 'none', cursor: 'pointer' }}
+                  >
+                    <option value="">Select county...</option>
+                    {KENYA_COUNTIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-muted)', display: 'flex', alignItems: 'center' }}>
+                    <ChevronDown size={14} />
+                  </span>
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Postal Address *</label>
+                <input
+                  className="form-input"
+                  value={locationForm.attachment_postal}
+                  onChange={e => setLocationForm(f => ({ ...f, attachment_postal: e.target.value }))}
+                  placeholder="e.g. P.O. Box 30265-00100 Nairobi"
+                />
+              </div>
+            </>
+          )}
         </div>
 
         {/* Footer */}
@@ -209,10 +305,10 @@ export default function ProfileDrawer({ onClose }) {
           <button className="btn btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
           <button
             className="btn btn-primary"
-            onClick={tab === 'profile' ? saveProfile : savePassword}
-            disabled={saving}
+            onClick={tab === 'profile' ? saveProfile : tab === 'location' ? saveLocation : savePassword}
+            disabled={saving || savingLocation}
           >
-            {saving ? <span className="spinner spinner-sm" /> : 'Save Changes'}
+            {(saving || savingLocation) ? <span className="spinner spinner-sm" /> : 'Save Changes'}
           </button>
         </div>
       </div>

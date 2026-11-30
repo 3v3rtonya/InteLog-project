@@ -10,6 +10,8 @@ import logging
 import threading
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from email.mime.base import MIMEBase
+from email import encoders
 from typing import Optional
 
 from backend.config import settings
@@ -133,6 +135,70 @@ def _send_sync(to_email: str, subject: str, html_body: str,
         return False
 
 
+def _send_sync_with_attachment(
+    to_email: str,
+    subject: str,
+    html_body: str,
+    attachment_bytes: bytes,
+    attachment_filename: str,
+    text_body: Optional[str] = None,
+) -> bool:
+    """
+    Synchronous send with a binary attachment -- executed inside a daemon thread.
+    """
+    smtp_user = (settings.SMTP_USER or "").strip()
+    smtp_pass = (settings.SMTP_PASSWORD or "").strip()
+
+    if not smtp_user or not smtp_pass or smtp_user == "your-email@gmail.com":
+        _console_fallback(
+            to_email, subject,
+            (text_body or html_body) + f"\n[ATTACHMENT: {attachment_filename} ({len(attachment_bytes)} bytes)]"
+        )
+        return True
+
+    from_addr = settings.SMTP_FROM if settings.SMTP_FROM != "noreply@mis.local" else smtp_user
+
+    try:
+        msg = MIMEMultipart("mixed")
+        msg["Subject"] = subject
+        msg["From"]    = f"InteLog MIS <{from_addr}>"
+        msg["To"]      = to_email
+
+        # Body part
+        alt = MIMEMultipart("alternative")
+        if text_body:
+            alt.attach(MIMEText(text_body, "plain", "utf-8"))
+        alt.attach(MIMEText(html_body, "html", "utf-8"))
+        msg.attach(alt)
+
+        # Attachment part
+        part = MIMEBase("application", "vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        part.set_payload(attachment_bytes)
+        encoders.encode_base64(part)
+        part.add_header("Content-Disposition", f'attachment; filename="{attachment_filename}"')
+        msg.attach(part)
+
+        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+            server.ehlo()
+            if settings.SMTP_USE_TLS:
+                server.starttls()
+                server.ehlo()
+            server.login(smtp_user, smtp_pass)
+            server.sendmail(from_addr, [to_email], msg.as_string())
+
+        logger.info("Email with attachment sent  to=%s  subject=%s", to_email, subject)
+        return True
+
+    except smtplib.SMTPAuthenticationError:
+        logger.error("SMTP auth failed for %s", smtp_user)
+        _console_fallback(to_email, subject, text_body or html_body)
+        return False
+    except Exception as exc:
+        logger.error("Email with attachment send failed  to=%s  error=%s", to_email, exc)
+        _console_fallback(to_email, subject, text_body or html_body)
+        return False
+
+
 def send_email(to_email: str, subject: str, html_body: str,
                text_body: Optional[str] = None) -> None:
     """
@@ -144,6 +210,27 @@ def send_email(to_email: str, subject: str, html_body: str,
         args=(to_email, subject, html_body, text_body),
         daemon=True,
         name=f"email-{to_email[:20]}",
+    )
+    t.start()
+
+
+def send_email_with_attachment(
+    to_email: str,
+    subject: str,
+    html_body: str,
+    attachment_bytes: bytes,
+    attachment_filename: str,
+    text_body: Optional[str] = None,
+) -> None:
+    """
+    Fire-and-forget email with a binary attachment via a daemon thread.
+    Returns immediately.
+    """
+    t = threading.Thread(
+        target=_send_sync_with_attachment,
+        args=(to_email, subject, html_body, attachment_bytes, attachment_filename, text_body),
+        daemon=True,
+        name=f"email-attach-{to_email[:20]}",
     )
     t.start()
 

@@ -1,4 +1,4 @@
-"""
+﻿"""
 models.py - SQLAlchemy ORM models
 """
 import uuid
@@ -54,6 +54,11 @@ class User(Base):
     attachment_start   = Column(Date, nullable=True)
     attachment_end     = Column(Date, nullable=True)
     date_change_count  = Column(Integer, nullable=False, default=0)  # max 3 self-changes
+    attachment_org_name = Column(String(255), nullable=True)
+    attachment_building = Column(String(255), nullable=True)
+    attachment_area     = Column(String(255), nullable=True)
+    attachment_county   = Column(String(100), nullable=True)
+    attachment_postal   = Column(String(100), nullable=True)
 
     created_at = Column(DateTime(timezone=True), default=_now)
     updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)

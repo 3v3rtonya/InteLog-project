@@ -4,6 +4,7 @@ import { useAuth } from '../App'
 import { apiSignupIntern, apiSignupSupervisor, apiSignupLecturer, apiLogin } from '../services/api'
 import { useToast } from './Toast'
 import { GraduationCap, Briefcase, BookOpen, ChevronDown } from 'lucide-react'
+import KENYA_COUNTIES from '../constants/kenyaCounties'
 
 const PASSWORD_RULES = [
   { test: (p) => p.length >= 8,           label: 'At least 8 characters' },
@@ -49,9 +50,36 @@ function PasswordInput({ id, value, onChange, placeholder, disabled, invalid, au
   )
 }
 
+function SectionDivider({ title }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '20px 0 14px' }}>
+      <div style={{ flex: 1, height: 1, background: 'var(--border-color)' }} />
+      <span style={{
+        fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.08em',
+        color: 'var(--text-muted)', textTransform: 'uppercase', whiteSpace: 'nowrap',
+      }}>{title}</span>
+      <div style={{ flex: 1, height: 1, background: 'var(--border-color)' }} />
+    </div>
+  )
+}
+
 export default function SignupForm({ onSwitch }) {
   const [role, setRole] = useState('intern')
-  const [form, setForm] = useState({ full_name: '', email: '', phone: '', password: '', confirm: '', student_id: '', school: '', department: '' })
+  const [form, setForm] = useState({
+    full_name: '',
+    email: '',
+    phone: '',
+    password: '',
+    confirm: '',
+    student_id: '',
+    school: '',
+    department: '',
+    attachment_org_name: '',
+    attachment_building: '',
+    attachment_area: '',
+    attachment_county: '',
+    attachment_postal: '',
+  })
   const [fieldErrors, setFieldErrors] = useState({})
   const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -67,7 +95,18 @@ export default function SignupForm({ onSwitch }) {
     if (serverError) setServerError('')
   }
 
-  const handleRoleChange = (e) => { const r = e.target.value; setRole(r); setFieldErrors({}); setServerError(''); if (r !== 'intern') setForm(f => ({ ...f, school: '', department: '' })) }
+  const handleRoleChange = (e) => {
+    const r = e.target.value
+    setRole(r)
+    setFieldErrors({})
+    setServerError('')
+    if (r !== 'intern') setForm(f => ({
+      ...f,
+      school: '', department: '',
+      attachment_org_name: '', attachment_building: '',
+      attachment_area: '', attachment_county: '', attachment_postal: ''
+    }))
+  }
 
   const validate = () => {
     const e = {}
@@ -85,6 +124,13 @@ export default function SignupForm({ onSwitch }) {
     }
     if (role === 'intern' && !form.school.trim()) e.school = 'School is required.'
     if (role === 'intern' && !form.department.trim()) e.department = 'Department is required.'
+    if (role === 'intern') {
+      if (!form.attachment_org_name.trim()) e.attachment_org_name = 'Organization/Department name is required.'
+      if (!form.attachment_building.trim()) e.attachment_building = 'Building name is required.'
+      if (!form.attachment_area.trim()) e.attachment_area = 'Area/Estate is required.'
+      if (!form.attachment_county) e.attachment_county = 'Please select your county.'
+      if (!form.attachment_postal.trim()) e.attachment_postal = 'Postal address is required.'
+    }
     if (strength < 4) e.password = 'Password does not meet all requirements.'
     if (!form.confirm) e.confirm = 'Please confirm your password.'
     else if (form.password !== form.confirm) e.confirm = 'Passwords do not match.'
@@ -99,7 +145,15 @@ export default function SignupForm({ onSwitch }) {
     setLoading(true)
     try {
       const payload = { full_name: form.full_name.trim(), email: form.email.trim().toLowerCase(), phone: form.phone.trim() || undefined, password: form.password }
-      if (role === 'intern') { payload.school = form.school.trim(); payload.department = form.department.trim() }
+      if (role === 'intern') {
+        payload.school = form.school.trim()
+        payload.department = form.department.trim()
+        payload.attachment_org_name = form.attachment_org_name.trim()
+        payload.attachment_building = form.attachment_building.trim()
+        payload.attachment_area = form.attachment_area.trim()
+        payload.attachment_county = form.attachment_county
+        payload.attachment_postal = form.attachment_postal.trim()
+      }
       if (role === 'intern' || role === 'supervisor') payload.student_id = form.student_id.trim().toUpperCase()
       const signupFn = role === 'intern' ? apiSignupIntern : role === 'supervisor' ? apiSignupSupervisor : apiSignupLecturer
       await signupFn(payload)
@@ -134,20 +188,79 @@ export default function SignupForm({ onSwitch }) {
         {selectedRole && <span className="form-hint">{selectedRole.hint}</span>}
       </div>
 
-      {(role === 'intern' || role === 'supervisor') && (
-        <div className="form-group">
-          <label className="form-label" htmlFor="s-sid">{role === 'intern' ? 'Your Student ID *' : "Intern's Student ID *"}</label>
-          <input id="s-sid" className="form-input" value={form.student_id} onChange={set('student_id')} placeholder="C026-01-1234/2023" aria-invalid={!!fieldErrors.student_id} disabled={loading} />
-          {fieldErrors.student_id ? <span className="form-error">{fieldErrors.student_id}</span>
-            : <span className="form-hint">{role === 'intern' ? 'Your university registration number.' : 'The registration number of the intern you supervise.'}</span>}
-        </div>
-      )}
+      {/* ── INTERN: Section 1 — Personal Info ────────────────────────── */}
+      {role === 'intern' && <SectionDivider title="Personal Info" />}
 
       <div className="form-group">
         <label className="form-label" htmlFor="s-name">Full Name *</label>
         <input id="s-name" className="form-input" value={form.full_name} onChange={set('full_name')} placeholder="First name, Surname" disabled={loading} aria-invalid={!!fieldErrors.full_name} />
         {fieldErrors.full_name && <span className="form-error">{fieldErrors.full_name}</span>}
       </div>
+
+      {(role === 'intern' || role === 'supervisor') && (
+        <div className="form-group">
+          <label className="form-label" htmlFor="s-sid">{role === 'intern' ? 'Student ID *' : "Intern's Student ID *"}</label>
+          <input id="s-sid" className="form-input" value={form.student_id} onChange={set('student_id')} placeholder="C026-01-1234/2023" aria-invalid={!!fieldErrors.student_id} disabled={loading} />
+          {fieldErrors.student_id ? <span className="form-error">{fieldErrors.student_id}</span>
+            : <span className="form-hint">{role === 'intern' ? 'Your university registration number.' : 'The registration number of the intern you supervise.'}</span>}
+        </div>
+      )}
+
+      {/* ── INTERN: Section 2 — Place of Attachment ──────────────────── */}
+      {role === 'intern' && (
+        <>
+          <SectionDivider title="Place of Attachment" />
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="s-org">Organization / Department *</label>
+            <input id="s-org" className="form-input" value={form.attachment_org_name} onChange={set('attachment_org_name')}
+              placeholder="e.g. Dept. of Labour and Social Protection" disabled={loading} aria-invalid={!!fieldErrors.attachment_org_name} />
+            {fieldErrors.attachment_org_name && <span className="form-error">{fieldErrors.attachment_org_name}</span>}
+          </div>
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="s-building">Building Name *</label>
+            <input id="s-building" className="form-input" value={form.attachment_building} onChange={set('attachment_building')}
+              placeholder="e.g. NSSF Building" disabled={loading} aria-invalid={!!fieldErrors.attachment_building} />
+            {fieldErrors.attachment_building && <span className="form-error">{fieldErrors.attachment_building}</span>}
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label className="form-label" htmlFor="s-area">Area / Estate *</label>
+              <input id="s-area" className="form-input" value={form.attachment_area} onChange={set('attachment_area')}
+                placeholder="e.g. Upperhill" disabled={loading} aria-invalid={!!fieldErrors.attachment_area} />
+              {fieldErrors.attachment_area && <span className="form-error">{fieldErrors.attachment_area}</span>}
+            </div>
+
+            <div className="form-group">
+              <label className="form-label" htmlFor="s-county">County *</label>
+              <div style={{ position: 'relative' }}>
+                <select id="s-county" className="form-input" value={form.attachment_county} onChange={set('attachment_county')}
+                  disabled={loading} aria-invalid={!!fieldErrors.attachment_county}
+                  style={{ appearance: 'none', cursor: 'pointer' }}>
+                  <option value="">Select county...</option>
+                  {KENYA_COUNTIES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-muted)', display: 'flex', alignItems: 'center' }}>
+                  <ChevronDown size={14} />
+                </span>
+              </div>
+              {fieldErrors.attachment_county && <span className="form-error">{fieldErrors.attachment_county}</span>}
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="s-postal">Postal Address *</label>
+            <input id="s-postal" className="form-input" value={form.attachment_postal} onChange={set('attachment_postal')}
+              placeholder="e.g. P.O. Box 30265-00100 Nairobi" disabled={loading} aria-invalid={!!fieldErrors.attachment_postal} />
+            {fieldErrors.attachment_postal && <span className="form-error">{fieldErrors.attachment_postal}</span>}
+          </div>
+        </>
+      )}
+
+      {/* ── INTERN: Section 2 — Academics & Account ──────────────────── */}
+      {role === 'intern' && <SectionDivider title="Academics & Account" />}
 
       {role === 'intern' && (
         <div className="form-row">

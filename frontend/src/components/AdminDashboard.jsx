@@ -1,15 +1,40 @@
 ﻿import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { apiGetPendingRequests, apiGetUsers, apiGetFlaggedLogs } from '../services/api'
+import { apiGetPendingRequests, apiGetUsers, apiGetFlaggedLogs, apiExportInterns } from '../services/api'
 import StatusBadge from './StatusBadge'
-import { Inbox, Hourglass, GraduationCap, Briefcase, School, AlertTriangle } from 'lucide-react'
+import { useToast } from './Toast'
+import { Download, Hourglass, GraduationCap, Briefcase, School, AlertTriangle } from 'lucide-react'
 
 export default function AdminDashboard() {
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const [stats, setStats] = useState({ pending: 0, interns: 0, supervisors: 0, lecturers: 0, flagged: 0 })
   const [pendingList, setPendingList] = useState([])
   const [flaggedList, setFlaggedList] = useState([])
   const [loading, setLoading] = useState(true)
+  const [exporting, setExporting] = useState(false)
+
+  const handleExportInterns = async () => {
+    if (exporting) return
+    setExporting(true)
+    try {
+      const res = await apiExportInterns()
+      const blob = new Blob([res.data], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      const today = new Date().toISOString().split('T')[0]
+      a.download = `intelog_interns_${today}.xlsx`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch {
+      showToast('Failed to export interns. Please try again.', 'error')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   useEffect(() => {
     Promise.all([
@@ -41,10 +66,18 @@ export default function AdminDashboard() {
       </div>
 
       <div className="stats-grid">
-        <div className="stat-card blue" style={{ cursor: 'pointer' }} onClick={() => navigate('/admin/preregister')}>
-          <div className="stat-card-icon"><Inbox size={28} /></div>
-          <div className="stat-card-label">Pre-Register</div>
-          <div className="stat-card-value" style={{ fontSize: '0.9rem' }}>Import</div>
+        <div
+          className="stat-card blue"
+          style={{ cursor: exporting ? 'not-allowed' : 'pointer', opacity: exporting ? 0.7 : 1 }}
+          onClick={handleExportInterns}
+        >
+          <div className="stat-card-icon">
+            {exporting ? <span className="spinner spinner-sm" /> : <Download size={28} />}
+          </div>
+          <div className="stat-card-label">Export Interns</div>
+          <div className="stat-card-value" style={{ fontSize: '0.9rem' }}>
+            {exporting ? 'Exporting…' : 'Download'}
+          </div>
         </div>
         <div className="stat-card yellow" style={{ cursor: 'pointer' }} onClick={() => navigate('/admin/pending')}>
           <div className="stat-card-icon"><Hourglass size={28} /></div>

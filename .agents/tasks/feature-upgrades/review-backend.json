@@ -1,0 +1,21 @@
+﻿{
+    "reviewDoc":  "c:\\Users\\User\\Desktop\\PROJECTS\\PROJECTS everton\\InteLog\\.agents\\tasks\\feature-upgrades\\review-backend.md",
+    "verdict":  "APPROVED",
+    "findings":  [
+                     {
+                         "summary":  "Deferred import of _revoked_tokens inside get_current_user hot path. Functionally correct (Python caches modules), but should be refactored to a dedicated revocation_store.py to remove the deferred pattern.",
+                         "location":  "dependencies.py:42",
+                         "severity":  "nit"
+                     },
+                     {
+                         "summary":  "clock_out_time is stored as timezone.utc (19:00 UTC). If the server is in EAT (UTC+3), the stored time is 16:00 UTC = 19:00 local. Verify the frontend normalises to local time before display to avoid off-by-3h presentation bugs.",
+                         "location":  "main.py — _auto_clock_out",
+                         "severity":  "info"
+                     },
+                     {
+                         "summary":  "In-memory revocation set is cleared on every server restart. Acceptable for single-instance MVP; not suitable for multi-instance or serverless deployments without a Redis/DB-backed store.",
+                         "location":  "auth.py — _revoked_tokens",
+                         "severity":  "info"
+                     }
+                 ]
+}

@@ -208,6 +208,9 @@ export const apiLecturerListSummaries = (params) => api.get('/lecturer/weekly-su
 // Weekly Summary (Admin)
 export const apiAdminListSummaries = (params) => api.get('/admin/weekly-summaries', { params })
 
+// Intern performance
+export const apiGetPerformanceSummary = () => api.get('/intern/performance-summary')
+
 // Coordinator
 export const apiPromoteCoordinator  = (id) => api.post(`/admin/users/${id}/promote-coordinator`)
 export const apiDemoteCoordinator   = (id) => api.post(`/admin/users/${id}/demote-coordinator`)

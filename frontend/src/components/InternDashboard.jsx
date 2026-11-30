@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../App'
-import { apiGetLogs, apiGetPeriodStatus } from '../services/api'
+import { apiGetLogs, apiGetPeriodStatus, apiGetPerformanceSummary } from '../services/api'
 import StatusBadge from './StatusBadge'
 import AttachmentDateModal from './AttachmentDateModal'
 import AbsenceRequestForm from './AbsenceRequestForm'
@@ -14,6 +14,7 @@ export default function InternDashboard() {
   const [stats, setStats] = useState({ total: 0, approved: 0, pending: 0, draft: 0 })
   const [recent, setRecent] = useState([])
   const [loading, setLoading] = useState(true)
+  const [performance, setPerformance] = useState(null)
 
   // Attachment period state
   const [periodStatus, setPeriodStatus] = useState(null)   // null while loading
@@ -44,6 +45,13 @@ export default function InternDashboard() {
       })
       setRecent(items.slice(0, 5))
     }).catch(() => {}).finally(() => setLoading(false))
+  }, [])
+
+  // Load performance summary
+  useEffect(() => {
+    apiGetPerformanceSummary()
+      .then(r => { if (r.data) setPerformance(r.data) })
+      .catch(() => {})
   }, [])
 
   const isReadOnly = periodStatus?.read_only
@@ -165,6 +173,58 @@ export default function InternDashboard() {
           <div className="stat-card-label">Drafts</div>
           <div className="stat-card-value">{stats.draft}</div>
         </div>
+      </div>
+
+      {/* ── My Performance card ──────────────────────────────────── */}
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card-header">
+          <h2 className="card-title">My Performance</h2>
+        </div>
+        {!performance || (!performance.average_grade && performance.total_reviewed === 0) ? (
+          <div style={{ padding: '16px 0', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            No grades yet
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start', padding: '8px 0' }}>
+            <div>
+              <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: 4 }}>
+                Average Grade
+              </div>
+              <div style={{
+                fontSize: '2rem', fontWeight: 700,
+                color: performance.average_grade >= 7 ? '#16a34a'
+                     : performance.average_grade >= 5 ? '#F59E0B'
+                     : '#EF4444',
+              }}>
+                {performance.average_grade != null ? performance.average_grade.toFixed(1) : '—'}<span style={{ fontSize: '1rem', fontWeight: 400, color: 'var(--text-muted)' }}>/10</span>
+              </div>
+            </div>
+            {performance.last_grades?.length > 0 && (
+              <div>
+                <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: 4 }}>
+                  Last {performance.last_grades.length} Weekly Grades
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {performance.last_grades.map((g, i) => (
+                    <span key={i} className="badge" style={{
+                      background: g >= 7 ? '#dcfce7' : g >= 5 ? '#fef9c3' : '#fee2e2',
+                      color: g >= 7 ? '#166534' : g >= 5 ? '#713f12' : '#991b1b',
+                      fontWeight: 600, fontSize: '0.8rem', padding: '2px 8px',
+                    }}>
+                      {g}/10
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div>
+              <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: 4 }}>
+                Total Reviewed
+              </div>
+              <div style={{ fontSize: '1.4rem', fontWeight: 600 }}>{performance.total_reviewed ?? 0}</div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── Recent logs ─────────────────────────────────────────── */}

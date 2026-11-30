@@ -6,6 +6,7 @@ from typing import Optional, List
 from datetime import datetime, date
 from uuid import UUID
 import re
+from backend.constants import KENYA_COUNTIES
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _STUDENT_ID_RE = re.compile(r'^[A-Z0-9][A-Z0-9/\-_]{2,19}$', re.IGNORECASE)
@@ -46,6 +47,11 @@ class InternSignupRequest(BaseModel):
     student_id: str
     school: str
     department: str
+    attachment_org_name: str
+    attachment_building: str
+    attachment_area: str
+    attachment_county: str
+    attachment_postal: str
 
     @field_validator("email", mode="before")
     @classmethod
@@ -80,13 +86,24 @@ class InternSignupRequest(BaseModel):
             )
         return s
 
-    @field_validator("school", "department", mode="before")
+    @field_validator("school", "department", "attachment_org_name", "attachment_building", "attachment_area", "attachment_postal", mode="before")
     @classmethod
     def v_nonempty_str(cls, v):
         s = str(v).strip()
         if not s:
             raise ValueError("This field is required")
         return s
+
+    @field_validator("attachment_county", mode="before")
+    @classmethod
+    def v_county(cls, v):
+        raw = str(v).strip()
+        # Case-insensitive match; return the canonical spelling from the set.
+        raw_lower = raw.lower()
+        match = next((c for c in KENYA_COUNTIES if c.lower() == raw_lower), None)
+        if match is None:
+            raise ValueError("Invalid county. Must be one of the 47 Kenya counties.")
+        return match
 
     @field_validator("password", mode="before")
     @classmethod
@@ -228,6 +245,11 @@ class UserResponse(BaseModel):
     department: Optional[str] = None
     is_coordinator: bool = False
     created_at: datetime
+    attachment_org_name: Optional[str] = None
+    attachment_building: Optional[str] = None
+    attachment_area: Optional[str] = None
+    attachment_county: Optional[str] = None
+    attachment_postal: Optional[str] = None
 
 
 class UserCreateRequest(BaseModel):
@@ -295,6 +317,36 @@ class ProfileUpdateRequest(BaseModel):
         if v is None:
             return v
         return _norm_email(v)
+
+
+class AttachmentLocationUpdateRequest(BaseModel):
+    """Intern updates their attachment location details."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    attachment_org_name: str
+    attachment_building: str
+    attachment_area: str
+    attachment_county: str
+    attachment_postal: str
+
+    @field_validator("attachment_org_name", "attachment_building", "attachment_area", "attachment_postal", mode="before")
+    @classmethod
+    def v_nonempty_str(cls, v):
+        s = str(v).strip()
+        if not s:
+            raise ValueError("This field is required")
+        return s
+
+    @field_validator("attachment_county", mode="before")
+    @classmethod
+    def v_county(cls, v):
+        raw = str(v).strip()
+        # Case-insensitive match; return the canonical spelling from the set.
+        raw_lower = raw.lower()
+        match = next((c for c in KENYA_COUNTIES if c.lower() == raw_lower), None)
+        if match is None:
+            raise ValueError("Invalid county. Must be one of the 47 Kenya counties.")
+        return match
 
 
 class PasswordChangeRequest(BaseModel):
@@ -640,30 +692,6 @@ class AttendanceStats(BaseModel):
     within_grace:      int   # working day, no log, no absence, still within 48h
     non_working:       int   # weekends + holidays within period
     days_calendar: List[DayStatus] = []
-
-
-#  Pre-registration (CSV bulk import) 
-
-class PreRegisterRowResult(BaseModel):
-    """Result for a single CSV row during bulk import."""
-    row: int
-    student_id: str
-    intern_name: str
-    lecturer_email: str
-    action: str       # created_intern | merged_intern | skipped_intern | error
-    lecturer_action: str  # created_lecturer | existing_lecturer | error
-    message: str = ""
-
-
-class PreRegisterImportResponse(BaseModel):
-    """Full response from a bulk pre-registration import."""
-    total_rows: int
-    interns_created: int
-    interns_merged: int    # shell accounts that already existed and were updated
-    interns_skipped: int   # rows with errors or duplicate active accounts
-    lecturers_created: int
-    assignments_created: int
-    rows: List[PreRegisterRowResult]
 
 
 # -- Attendance (Clock In/Out) --------------------------------------------------

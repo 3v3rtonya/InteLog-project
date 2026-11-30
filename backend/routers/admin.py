@@ -10,11 +10,18 @@ Permissions:
 
 Approval of intern/supervisor auto-linking has moved to lecturer.py.
 """
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from datetime import date
+from io import BytesIO
+import math
+from collections import Counter
 from typing import Optional
 from uuid import UUID
-import math
+
+import openpyxl
+from openpyxl.styles import Font
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import Response
+from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.models import User, LogbookEntry, Notification, LecturerInternAssignment
@@ -32,6 +39,81 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 # The seeded system admin - protected from deletion and self-demotion
 SYSTEM_ADMIN_EMAIL = "admin@mis.local"
+
+
+def _build_intern_export_bytes(db: Session) -> bytes:
+    """Build an .xlsx workbook of all linked active/pending interns and return its bytes."""
+    interns = (
+        db.query(User)
+        .filter(
+            User.role == "intern",
+            User.status.in_(["active", "pending"]),
+            User.supervisor_id.isnot(None),
+        )
+        .all()
+    )
+
+    # Count interns per county for sort order (descending count first)
+    county_counts = Counter(
+        (intern.attachment_county or "").strip() for intern in interns
+    )
+
+    def sort_key(intern):
+        county = (intern.attachment_county or "").strip()
+        area = (intern.attachment_area or "").lower()
+        name = (intern.full_name or "").lower()
+        # Negate count so highest-count counties sort first
+        return (-county_counts[county], area, name)
+
+    interns_sorted = sorted(interns, key=sort_key)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Interns"
+
+    headers = [
+        "County", "Area", "Organization", "Building", "Postal Address",
+        "Student Name", "Student ID", "School", "Department",
+        "Email", "Phone",
+        "Supervisor Name", "Supervisor Phone", "Supervisor Email",
+        "Status",
+    ]
+    bold_font = Font(bold=True)
+    ws.append(headers)
+    for cell in ws[1]:
+        cell.font = bold_font
+
+    for intern in interns_sorted:
+        supervisor = (
+            db.query(User).filter(User.id == intern.supervisor_id).first()
+            if intern.supervisor_id
+            else None
+        )
+        sup_name  = supervisor.full_name if supervisor else ""
+        sup_phone = supervisor.phone     if supervisor else ""
+        sup_email = supervisor.email     if supervisor else ""
+
+        ws.append([
+            intern.attachment_county  or "",
+            intern.attachment_area    or "",
+            intern.attachment_org_name or "",
+            intern.attachment_building or "",
+            intern.attachment_postal  or "",
+            intern.full_name          or "",
+            intern.student_id         or "",
+            intern.school             or "",
+            intern.department         or "",
+            intern.email              or "",
+            intern.phone              or "",
+            sup_name,
+            sup_phone,
+            sup_email,
+            intern.status             or "",
+        ])
+
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
 
 
 def _notify(db, user_id, ntype, title, body, link_id=None, link_type=None):
@@ -463,3 +545,20 @@ def get_flagged_logs(
         "total": total, "page": page, "page_size": page_size,
         "total_pages": math.ceil(total / page_size) if total > 0 else 1,
     }
+
+
+#  Export interns to Excel 
+
+@router.get("/interns/export")
+def export_interns(
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    """Download all linked active/pending interns as an .xlsx file."""
+    today = date.today()
+    xlsx_bytes = _build_intern_export_bytes(db)
+    return Response(
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename=intelog_interns_{today}.xlsx"},
+    )
