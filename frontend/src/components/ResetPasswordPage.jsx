@@ -86,7 +86,7 @@ export default function ResetPasswordPage() {
           />
           <div className="auth-logo-title">Set New Password</div>
           <div className="auth-logo-sub">InteLog MIS</div>
-          <div className="auth-logo-sub" style={{ marginTop: 2, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+          <div className="auth-logo-dekut">
             Dedan Kimathi University of Technology
           </div>
         </div>
