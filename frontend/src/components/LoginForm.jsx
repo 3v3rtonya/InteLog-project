@@ -190,7 +190,7 @@ export default function LoginForm({ onSwitch, onForgot }) {
         disabled={loading}
         aria-busy={loading}
       >
-        {loading ? <span className="spinner spinner-sm" aria-hidden="true" /> : 'Sign In'}
+        {loading ? <span className="spinner spinner-sm" aria-hidden="true" style={{ borderTopColor: '#FFD700' }} /> : 'Sign In'}
       </button>
 
       {onSwitch && (

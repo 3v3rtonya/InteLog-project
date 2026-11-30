@@ -111,6 +111,7 @@ import { SidebarProvider } from './context/SidebarContext'
 import { ToastProvider } from './components/Toast'
 import ResetPasswordPage from './components/ResetPasswordPage'
 import NotificationHistory from './components/NotificationHistory'
+import SlowRequestBanner from './components/SlowRequestBanner'
 
 import InternDashboard from './components/InternDashboard'
 import LogbookList from './components/LogbookList'
@@ -129,7 +130,6 @@ import UserManagement from './components/UserManagement'
 import FlaggedLogsList from './components/FlaggedLogsList'
 import AdminLogsView from './components/AdminLogsView'
 import HolidayManager from './components/HolidayManager'
-import PreRegisterPage from './components/PreRegisterPage'
 
 import LecturerDashboard from './components/LecturerDashboard'
 import LecturerInternList from './components/LecturerInternList'
@@ -164,6 +164,7 @@ function AppLayout({ children }) {
 export default function App() {
   return (
     <BrowserRouter>
+      <SlowRequestBanner />
       <ThemeProvider>
         <AuthProvider>
           <ToastProvider>
@@ -200,7 +201,6 @@ export default function App() {
               <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><AppLayout><UserManagement /></AppLayout></ProtectedRoute>} />
               <Route path="/admin/flagged" element={<ProtectedRoute roles={['admin']}><AppLayout><FlaggedLogsList /></AppLayout></ProtectedRoute>} />
               <Route path="/admin/logs" element={<ProtectedRoute roles={['admin']}><AppLayout><AdminLogsView /></AppLayout></ProtectedRoute>} />
-              <Route path="/admin/preregister" element={<ProtectedRoute roles={['admin']}><AppLayout><PreRegisterPage /></AppLayout></ProtectedRoute>} />
 
               {/* Lecturer */}
               <Route path="/lecturer/dashboard" element={<ProtectedRoute roles={['lecturer']}><AppLayout><LecturerDashboard /></AppLayout></ProtectedRoute>} />
@@ -211,7 +211,6 @@ export default function App() {
               {/* Coordinator */}
               <Route path="/coordinator/dashboard" element={<ProtectedRoute roles={['lecturer']}><AppLayout><CoordinatorDashboard /></AppLayout></ProtectedRoute>} />
               <Route path="/coordinator/pending"   element={<ProtectedRoute roles={['lecturer']}><AppLayout><CoordinatorPendingPage /></AppLayout></ProtectedRoute>} />
-              <Route path="/coordinator/allocate"  element={<ProtectedRoute roles={['lecturer']}><AppLayout><PreRegisterPage /></AppLayout></ProtectedRoute>} />
               <Route path="/coordinator/logs"      element={<ProtectedRoute roles={['lecturer']}><AppLayout><CoordinatorLogsView /></AppLayout></ProtectedRoute>} />
 
               {/* Weekly Summaries */}

@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import LoginForm from './LoginForm'
 import SignupForm from './SignupForm'
 import ForgotPasswordForm from './ForgotPasswordForm'
 import { GoogleOAuthButton, GoogleCallback, IS_CONFIGURED } from './GoogleOAuthButton'
 import PWAInstallButton from './PWAInstallButton'
+import api from '../services/api'
 
 function Logo() {
   return (
@@ -19,6 +20,10 @@ function Logo() {
 export default function AuthPage() {
   const [tab, setTab] = useState('login')
   const [searchParams] = useSearchParams()
+
+  useEffect(() => {
+    api.get('/health').catch(() => {})
+  }, [])
 
   const code = searchParams.get('code')
   if (code) return <GoogleCallback />
@@ -74,7 +79,7 @@ export default function AuthPage() {
           </>
         )}
 
-        {/* Android / Desktop Chrome install button — shown at bottom of card */}
+        {/* Android / Desktop Chrome install button ï¿½ shown at bottom of card */}
         <PWAInstallButton variant="default" />
       </div>
     </div>

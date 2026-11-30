@@ -26,19 +26,42 @@ const api = axios.create({ baseURL: BASE_URL, withCredentials: true })
 
 let _token = sessionStorage.getItem('access_token') || null
 let _onLogout = null
+let _slowCount = 0
+
+function _clearSlowTimer(config) {
+  if (!config) return
+  clearTimeout(config._slowTimerId)
+  if (config._slowFired) {
+    _slowCount = Math.max(0, _slowCount - 1)
+    if (_slowCount === 0) {
+      window.dispatchEvent(new CustomEvent('slow-request', { detail: false }))
+    }
+  }
+}
 
 export const setToken = (t) => { _token = t; if (t) sessionStorage.setItem('access_token', t); else sessionStorage.removeItem('access_token') }
 export const setLogoutHandler = (fn) => { _onLogout = fn }
 
 api.interceptors.request.use((config) => {
   if (_token) config.headers.Authorization = `Bearer ${_token}`
+  // Slow-request banner: start a 4-second timer; fire banner if still pending
+  const timerId = setTimeout(() => {
+    config._slowFired = true
+    _slowCount++
+    window.dispatchEvent(new CustomEvent('slow-request', { detail: true }))
+  }, 4000)
+  config._slowTimerId = timerId
   return config
 })
 
 let refreshing = false
 api.interceptors.response.use(
-  (r) => r,
+  (r) => {
+    _clearSlowTimer(r.config)
+    return r
+  },
   async (err) => {
+    _clearSlowTimer(err.config)
     const orig = err.config
     if (err.response?.status === 401 && !orig._retry && !refreshing) {
       orig._retry = true
@@ -73,6 +96,7 @@ export const apiResetPassword = (token, new_password) => api.post('/auth/reset-p
 export const apiUpdateProfile = (d) => api.put('/auth/profile', d)
 export const apiUploadAvatar = (file) => { const fd = new FormData(); fd.append('file', file); return api.post('/auth/profile/avatar', fd) }
 export const apiChangePassword = (d) => api.post('/auth/profile/change-password', d)
+export const apiUpdateAttachmentLocation = (data) => api.put('/auth/profile/attachment', data)
 
 //  Notifications 
 export const apiGetNotifications = (params = {}) => api.get('/notifications', { params })
@@ -105,6 +129,8 @@ export const apiGetSites = () => api.get('/admin/sites')
 export const apiCreateSite = (d) => api.post('/admin/sites', d)
 export const apiUpdateSite = (id, d) => api.put(`/admin/sites/${id}`, d)
 export const apiDeleteSite = (id) => api.delete(`/admin/sites/${id}`)
+
+export const apiExportInterns = () => api.get('/admin/interns/export', { responseType: 'blob' })
 
 export const apiAssignIntern = (d) => api.post('/admin/assign-intern', d)
 export const apiBulkAssignInterns = (d) => api.post('/admin/assign-interns/bulk', d)
@@ -159,12 +185,6 @@ export const apiGetHolidays           = (year) => api.get('/holidays', { params:
 export const apiAddHoliday            = (d) => api.post('/holidays', d)
 export const apiAddHolidayRange       = (d) => api.post('/holidays/range', d)
 export const apiDeleteHoliday         = (id) => api.delete(`/holidays/${id}`)
-
-//  Pre-registration (admin bulk import) 
-export const apiDownloadTemplate    = () => api.get('/admin/preregister/template', { responseType: 'blob' })
-export const apiPreRegisterUpload   = (formData) => api.post('/admin/preregister/upload', formData, {
-  headers: { 'Content-Type': 'multipart/form-data' },
-})
 
 // Clock In / Out
 export const apiClockIn  = (coords) => api.post('/attendance/clock-in',  coords)

@@ -353,10 +353,11 @@ export default function LogbookEntryForm() {
           >
             {assessing ? <span className="spinner spinner-sm" /> : <><Wand2 size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Pre-Assess with AI</>}
           </button>
-          <button className="btn btn-secondary" onClick={saveDraft} disabled={loading || assessing}>
+          <button type="button" className="btn btn-secondary" onClick={saveDraft} disabled={loading || assessing}>
             {loading ? <span className="spinner spinner-sm" /> : <><Save size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Save Draft</>}
           </button>
           <button
+            type="button"
             className="btn btn-primary"
             onClick={handleSubmit}
             disabled={loading}

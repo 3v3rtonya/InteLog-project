@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../App'
 import { SidebarContext } from '../context/SidebarContext'
 import {
-  Home, BookOpen, PenSquare, BarChart, ClipboardList,
+  Home, BookOpen, BarChart, ClipboardList,
   Users, MapPin, Calendar, GraduationCap, Clock,
   Inbox, User, AlertTriangle, ChevronLeft, ChevronRight
 , FileText } from 'lucide-react'
@@ -11,7 +11,6 @@ import {
 const INTERN_LINKS = [
   { to: '/intern/dashboard', label: 'Dashboard',  icon: <Home size={20} /> },
   { to: '/intern/logs',      label: 'My Logbook', icon: <BookOpen size={20} /> },
-  { to: '/intern/logs/new',  label: 'New Entry',  icon: <PenSquare size={20} /> },
   { to: '/intern/attendance',label: 'Attendance', icon: <BarChart size={20} /> },
   { to: '/intern/weekly-summary',       label: 'Weekly Summary', icon: <FileText size={20} /> },
 ]
