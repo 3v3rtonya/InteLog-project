@@ -40,6 +40,20 @@ def get_current_user(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token",
             )
+
+        # Feature 10b — check token revocation
+        from backend.routers.auth import _revoked_tokens
+        jti = payload.get("jti") or (
+            str(payload.get("sub", "")) + str(payload.get("iat", ""))
+        )
+        if str(jti) in _revoked_tokens:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token has been revoked",
+            )
+
+    except HTTPException:
+        raise
     except JWTError as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

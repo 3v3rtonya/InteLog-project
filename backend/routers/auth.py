@@ -13,7 +13,7 @@ from backend.models import User, Notification, PasswordResetToken, LogbookEntry
 from backend.schemas import (
     InternSignupRequest, SupervisorSignupRequest, LecturerSignupRequest,
     LoginRequest, TokenResponse, UserResponse, GoogleAuthRequest,
-    ProfileUpdateRequest, PasswordChangeRequest,
+    ProfileUpdateRequest, PasswordChangeRequest, AttachmentLocationUpdateRequest,
 )
 from backend.services.auth_service import (
     hash_password, verify_password,
@@ -23,17 +23,21 @@ from backend.services.auth_service import (
 from backend.services.email_service import send_email, send_welcome_email
 from backend.dependencies import get_current_user
 from backend.config import settings
+from backend.limiter import limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 REFRESH_COOKIE_NAME = "refresh_token"
 AVATAR_DIR = os.path.join(settings.UPLOAD_DIR, "avatars")
+
+# ── Feature 10a — in-memory token revocation store ───────────────────────────
+_revoked_tokens: set[str] = set()
 
 
 def _set_refresh_cookie(response: Response, token: str):
     response.set_cookie(
         key=REFRESH_COOKIE_NAME, value=token,
         httponly=True,
-        secure=settings.COOKIE_SECURE,
+        secure=settings.FRONTEND_URL.startswith("https://"),
         samesite="none",
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600,
         path="/",
@@ -76,77 +80,47 @@ def _notify_lecturers_for_intern(db: Session, intern: User, ntype: str,
 #  Intern Signup 
 
 @router.post("/signup/intern", response_model=UserResponse, status_code=201)
-def signup_intern(payload: InternSignupRequest, db: Session = Depends(get_db)):
+@limiter.limit(settings.RATE_LIMIT_AUTH)
+def signup_intern(request: Request, payload: InternSignupRequest, db: Session = Depends(get_db)):
     """
     Intern self-registers.
-
-    Two paths:
-    A) Shell account exists for this student_id (pre-registered by admin):
-       - Merge: apply password, phone, email, school, dept to the shell account
-       - Status: shell  pending
-       - Lecturer assignment already set by admin  no queue step needed
-       - Notify assigned lecturer that the student has registered
-
-    B) No shell account (student not pre-registered):
-       - Create new intern account as before (status=pending)
-       - Admin assigns to lecturer from unassigned queue
+    Creates a new active intern account, auto-links a waiting supervisor if one
+    exists for the same student_id, and notifies admins.
     """
-    #  Email uniqueness check 
+    # Email uniqueness check
     existing_email = db.query(User).filter(User.email == payload.email).first()
+    if existing_email:
+        raise HTTPException(409, "An account with this email already exists")
 
-    #  Look for a shell account by student_id 
-    shell = db.query(User).filter(
+    # Duplicate intern check
+    active_intern = db.query(User).filter(
         User.student_id == payload.student_id,
         User.role == "intern",
-        User.status == "shell",
     ).first()
+    if active_intern:
+        raise HTTPException(409, "An intern has already registered with this Student ID")
 
-    if shell:
-        #  PATH A: Merge with shell 
-        # Email check: if payload email differs from shell placeholder, verify unique
-        if payload.email != shell.email:
-            if existing_email and existing_email.id != shell.id:
-                raise HTTPException(409, "An account with this email already exists")
-
-        shell.email          = payload.email
-        shell.password_hash  = hash_password(payload.password)
-        shell.full_name      = payload.full_name
-        shell.phone          = payload.phone
-        shell.school         = payload.school or shell.school
-        shell.department     = payload.department or shell.department
-        shell.status         = "active"
-        shell.student_id_status = "unlinked"
-        intern = shell
-
-    else:
-        #  PATH B: Fresh registration 
-        if existing_email:
-            raise HTTPException(409, "An account with this email already exists")
-
-        active_intern = db.query(User).filter(
-            User.student_id == payload.student_id,
-            User.role == "intern",
-        ).first()
-        if active_intern:
-            raise HTTPException(409, "An intern has already registered with this Student ID")
-
-        intern = User(
-            email=payload.email,
-            password_hash=hash_password(payload.password),
-            full_name=payload.full_name,
-            phone=payload.phone,
-            role="intern",
-            status="active",
-            student_id=payload.student_id,
-            student_id_status="unlinked",
-            school=payload.school,
-            department=payload.department,
-        )
-        db.add(intern)
-
+    intern = User(
+        email=payload.email,
+        password_hash=hash_password(payload.password),
+        full_name=payload.full_name,
+        phone=payload.phone,
+        role="intern",
+        status="active",
+        student_id=payload.student_id,
+        student_id_status="unlinked",
+        school=payload.school,
+        department=payload.department,
+        attachment_org_name=payload.attachment_org_name,
+        attachment_building=payload.attachment_building,
+        attachment_area=payload.attachment_area,
+        attachment_county=payload.attachment_county,
+        attachment_postal=payload.attachment_postal,
+    )
+    db.add(intern)
     db.flush()
 
-    #  Supervisor auto-link (same for both paths) 
+    # Supervisor auto-link
     waiting_supervisor = db.query(User).filter(
         User.role == "supervisor",
         User.student_id == payload.student_id,
@@ -158,55 +132,24 @@ def signup_intern(payload: InternSignupRequest, db: Session = Depends(get_db)):
         intern.student_id_status = "linked"
         waiting_supervisor.student_id_status = "linked"
 
-    #  Notifications 
-    if shell and intern.lecturer_assignment:
-        # Pre-registered: notify the already-assigned lecturer
-        lec_id = intern.lecturer_assignment.lecturer_id
-        if waiting_supervisor:
-            _notify(
-                db, lec_id, "new_signup",
-                f"Student Registered & Supervisor Linked  {payload.student_id}",
-                f"{intern.full_name} ({intern.school} / {intern.department}) has registered "
-                f"and been auto-linked to supervisor {waiting_supervisor.full_name}. "
-                f"Pending your approval.",
-                link_id=intern.id, link_type="user",
-            )
-        else:
-            _notify(
-                db, lec_id, "new_signup",
-                f"Student Registered  {intern.full_name}",
-                f"{intern.full_name} ({intern.school} / {intern.department}) has registered "
-                f"on the system. Their supervisor has not linked yet.",
-                link_id=intern.id, link_type="user",
-            )
-        # Also notify admins
-        if waiting_supervisor:
-            _notify_all_admins(
-                db, "new_signup",
-                f"Intern & Supervisor Linked  {payload.student_id}",
-                f"{intern.full_name} and {waiting_supervisor.full_name} are linked. "
-                f"Assigned to lecturer for approval.",
-                link_id=intern.id, link_type="user",
-            )
+    # Notifications
+    if waiting_supervisor:
+        _notify_all_admins(
+            db, "new_signup",
+            f"New Intern & Supervisor Linked  {payload.student_id}",
+            f"Intern {intern.full_name} ({intern.school} / {intern.department}) and "
+            f"Supervisor {waiting_supervisor.full_name} have been auto-linked via "
+            f"Student ID {payload.student_id}. Assign to a lecturer and approve.",
+            link_id=intern.id, link_type="user",
+        )
     else:
-        # Not pre-registered  notify admins to queue for assignment
-        if waiting_supervisor:
-            _notify_all_admins(
-                db, "new_signup",
-                f"New Intern & Supervisor Linked  {payload.student_id}",
-                f"Intern {intern.full_name} ({intern.school} / {intern.department}) and "
-                f"Supervisor {waiting_supervisor.full_name} have been auto-linked via "
-                f"Student ID {payload.student_id}. Assign to a lecturer and approve.",
-                link_id=intern.id, link_type="user",
-            )
-        else:
-            _notify_all_admins(
-                db, "new_signup",
-                f"New Intern Registered  {payload.student_id}",
-                f"{intern.full_name} ({intern.school} / {intern.department}) has registered "
-                f"as an intern. Assign to a lecturer once their supervisor links up.",
-                link_id=intern.id, link_type="user",
-            )
+        _notify_all_admins(
+            db, "new_signup",
+            f"New Intern Registered  {payload.student_id}",
+            f"{intern.full_name} ({intern.school} / {intern.department}) has registered "
+            f"as an intern. Assign to a lecturer once their supervisor links up.",
+            link_id=intern.id, link_type="user",
+        )
 
     db.commit()
     db.refresh(intern)
@@ -218,7 +161,8 @@ def signup_intern(payload: InternSignupRequest, db: Session = Depends(get_db)):
 #  Supervisor Signup 
 
 @router.post("/signup/supervisor", response_model=UserResponse, status_code=201)
-def signup_supervisor(payload: SupervisorSignupRequest, db: Session = Depends(get_db)):
+@limiter.limit(settings.RATE_LIMIT_AUTH)
+def signup_supervisor(request: Request, payload: SupervisorSignupRequest, db: Session = Depends(get_db)):
     """
     Supervisor registers with the intern's Student ID.
     If intern already exists they are auto-linked; otherwise supervisor waits.
@@ -348,7 +292,8 @@ def signup_lecturer(payload: LecturerSignupRequest, db: Session = Depends(get_db
 #  Login 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)):
+@limiter.limit(settings.RATE_LIMIT_AUTH)
+def login(request: Request, payload: LoginRequest, response: Response, db: Session = Depends(get_db)):
     db_status = get_db_status()
     if not db_status["available"]:
         raise HTTPException(status_code=503, detail="Authentication service unavailable: database is not reachable")
@@ -430,7 +375,22 @@ async def google_auth(payload: GoogleAuthRequest, response: Response, db: Sessio
 #  Logout / Me / Refresh 
 
 @router.post("/logout")
-def logout(response: Response, current_user: User = Depends(get_current_user)):
+def logout(request: Request, response: Response, current_user: User = Depends(get_current_user)):
+    # Feature 10a — revoke the current access token
+    from fastapi.security import HTTPBearer as _HTTPBearer
+    from fastapi.security.http import HTTPAuthorizationCredentials as _Creds
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        raw_token = auth_header[len("Bearer "):]
+        try:
+            payload = decode_token(raw_token)
+            jti = payload.get("jti") or (
+                str(payload.get("sub", "")) + str(payload.get("iat", ""))
+            )
+            if jti:
+                _revoked_tokens.add(str(jti))
+        except Exception:
+            pass
     response.delete_cookie(key=REFRESH_COOKIE_NAME, path="/")
     return {"message": "Logged out successfully"}
 
@@ -483,6 +443,24 @@ def update_profile(
         current_user.full_name = payload.full_name.strip()
     if payload.phone is not None:
         current_user.phone = payload.phone.strip() or None
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@router.put("/profile/attachment", response_model=UserResponse)
+def update_attachment_location(
+    payload: AttachmentLocationUpdateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.role != "intern":
+        raise HTTPException(403, "Only interns can update attachment location")
+    current_user.attachment_org_name = payload.attachment_org_name
+    current_user.attachment_building = payload.attachment_building
+    current_user.attachment_area = payload.attachment_area
+    current_user.attachment_county = payload.attachment_county
+    current_user.attachment_postal = payload.attachment_postal
     db.commit()
     db.refresh(current_user)
     return current_user

@@ -4,15 +4,16 @@ Uses per-supervisor geofence instead of global site_locations.
 Sends notification to supervisor on log submission.
 """
 import os
+import re
 import uuid
 import math
-from datetime import datetime, timezone, date
+from datetime import datetime, timezone, date, timedelta
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models import User, LogbookEntry, LogImage, SupervisorGeofence, Notification, NonWorkingDay, AttendanceRecord
+from backend.models import User, LogbookEntry, LogImage, SupervisorGeofence, Notification, NonWorkingDay, AttendanceRecord, WeeklySummary
 from backend.schemas import LogbookCreate, LogUpdateRequest, LogResponse, ImageResponse
 from backend.services.pii_service import scrub_pii
 from backend.services.productivity_service import analyze_log_quality
@@ -20,6 +21,20 @@ from backend.services.geo_service import haversine_distance, effective_radius
 from backend.dependencies import require_role
 from backend.config import settings
 from backend.routers.attendance import _intern_period_status, _is_non_working, _is_holiday, _is_weekend, _get_holiday_dates
+
+# ── Feature 6 helpers ─────────────────────────────────────────────────────────
+
+_STOPWORDS = {
+    'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
+    'of', 'is', 'was', 'were', 'are', 'it', 'i', 'we', 'my', 'our',
+    'this', 'that', 'with', 'from', 'by',
+}
+
+
+def _tokenise(text: str) -> set:
+    """Lowercase, split on whitespace+punctuation, remove stopwords."""
+    tokens = re.split(r'[\s\W]+', text.lower())
+    return {t for t in tokens if t and t not in _STOPWORDS}
 
 router = APIRouter(prefix="/intern", tags=["intern"])
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/jpg"}
@@ -104,6 +119,23 @@ def create_log(
     )
     db.add(log)
     db.flush()
+
+    # ── Feature 6 — Duplicate log detection ───────────────────────────────
+    prev_date = payload.entry_date - timedelta(days=1)
+    prev_log = db.query(LogbookEntry).filter(
+        LogbookEntry.intern_id == current_user.id,
+        LogbookEntry.entry_date == prev_date,
+    ).first()
+    if prev_log:
+        set_new = _tokenise(payload.activities_performed)
+        set_prev = _tokenise(prev_log.activities_performed)
+        if set_new and set_prev:
+            intersection = set_new & set_prev
+            similarity = len(intersection) / max(len(set_new), len(set_prev))
+            if similarity > 0.8:
+                log.is_flagged = True
+                log.flag_reason = "Possible duplicate of previous entry"
+    # ─────────────────────────────────────────────────────────────────────
 
     if payload.status == "pending_approval":
         # Notify supervisor
@@ -284,3 +316,40 @@ def delete_image(
         os.remove(image.file_path)
     db.delete(image)
     db.commit()
+
+
+# ── Feature 3 — Intern performance dashboard ─────────────────────────────────
+
+@router.get("/performance-summary")
+def get_performance_summary(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("intern")),
+):
+    """
+    Returns the intern's approved weekly-summary grades as a performance dashboard.
+    Response: {average_grade, weekly_grades: [{week_start, grade}], total_reviewed}
+    """
+    rows = (
+        db.query(WeeklySummary)
+        .filter(
+            WeeklySummary.intern_id == current_user.id,
+            WeeklySummary.status == "approved",
+            WeeklySummary.supervisor_grade.isnot(None),
+        )
+        .order_by(WeeklySummary.week_start_date)
+        .all()
+    )
+
+    if not rows:
+        return {"average_grade": None, "weekly_grades": [], "total_reviewed": 0}
+
+    weekly_grades = [
+        {"week_start": r.week_start_date.isoformat(), "grade": r.supervisor_grade}
+        for r in rows
+    ]
+    average_grade = sum(r.supervisor_grade for r in rows) / len(rows)
+    return {
+        "average_grade": average_grade,
+        "weekly_grades": weekly_grades,
+        "total_reviewed": len(rows),
+    }
