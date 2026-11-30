@@ -9,6 +9,15 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     build: {
       outDir: 'dist',
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            react: ['react', 'react-dom', 'react-router-dom'],
+            lucide: ['lucide-react'],
+            axios: ['axios'],
+          },
+        },
+      },
     },
     server: {
       host: '0.0.0.0',

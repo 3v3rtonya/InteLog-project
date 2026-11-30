@@ -83,12 +83,15 @@ def _build_intern_export_bytes(db: Session) -> bytes:
     for cell in ws[1]:
         cell.font = bold_font
 
+    # Bulk-load all supervisors in one query — eliminates N+1
+    supervisor_ids = {i.supervisor_id for i in interns_sorted if i.supervisor_id}
+    supervisors_by_id = {
+        u.id: u
+        for u in db.query(User).filter(User.id.in_(supervisor_ids)).all()
+    } if supervisor_ids else {}
+
     for intern in interns_sorted:
-        supervisor = (
-            db.query(User).filter(User.id == intern.supervisor_id).first()
-            if intern.supervisor_id
-            else None
-        )
+        supervisor = supervisors_by_id.get(intern.supervisor_id)
         sup_name  = supervisor.full_name if supervisor else ""
         sup_phone = supervisor.phone     if supervisor else ""
         sup_email = supervisor.email     if supervisor else ""

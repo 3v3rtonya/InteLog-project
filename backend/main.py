@@ -23,6 +23,7 @@ app = FastAPI(
     title="InteLog MIS API",
     description="Intern Management Information System — DeKUT",
     version="2.0.0",
+    lifespan=lifespan,
 )
 
 app.state.limiter = limiter
@@ -532,10 +533,13 @@ async def _send_attachment_end_summary():
         await asyncio.sleep(24 * 3600)
 
 
-@app.on_event("startup")
-async def startup_event():
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     asyncio.create_task(_send_weekly_intern_export_email())
     asyncio.create_task(_flag_unexplained_absences())
     asyncio.create_task(_send_clockout_reminder())
     asyncio.create_task(_auto_clock_out())
     asyncio.create_task(_send_attachment_end_summary())
+    yield
