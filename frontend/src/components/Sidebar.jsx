@@ -31,7 +31,6 @@ const LECTURER_LINKS = [
 ]
 const ADMIN_LINKS = [
   { to: '/admin/dashboard',   label: 'Dashboard',             icon: <Home size={20} /> },
-  { to: '/admin/preregister', label: 'Pre-Register Students', icon: <Inbox size={20} /> },
   { to: '/admin/pending',     label: 'Unassigned Queue',      icon: <Clock size={20} /> },
   { to: '/admin/users',       label: 'All Users',             icon: <User size={20} /> },
   { to: '/admin/logs',        label: 'All Logs',              icon: <ClipboardList size={20} /> },
