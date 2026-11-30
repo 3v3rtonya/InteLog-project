@@ -79,7 +79,7 @@ export default function AuthPage() {
           </>
         )}
 
-        {/* Android / Desktop Chrome install button � shown at bottom of card */}
+        {/* Android / Desktop Chrome install button — shown at bottom of card */}
         <PWAInstallButton variant="default" />
       </div>
     </div>

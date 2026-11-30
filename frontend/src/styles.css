@@ -1,5 +1,5 @@
 /* ============================================================
-   InteLog MIS � DeKUT Corporate Theme
+   InteLog MIS — DeKUT Corporate Theme
    Primary Green  : #006400  |  Gold : #FFD700  |  Alert Red : #8B0000
    Frosted Glass Morphism throughout
    ============================================================ */
@@ -330,7 +330,7 @@ tbody tr:hover { background: var(--table-row-hover); }
   padding: 16px;
   overflow: hidden;
 }
-/* DeKUT campus photo � hardcoded background */
+/* DeKUT campus photo — hardcoded background */
 .auth-page::before {
   content: '';
   position: fixed;
@@ -386,7 +386,7 @@ tbody tr:hover { background: var(--table-row-hover); }
 .auth-footer-link   { font-size: 0.7rem; color: var(--text-muted); opacity: 0.5; }
 .auth-footer-link:hover { opacity: 1; text-decoration: none; color: var(--text-muted); }
 /* -- PWA Install Button ------------------------------------- */
-/* Standalone card button � shown at bottom of auth card */
+/* Standalone card button — shown at bottom of auth card */
 .pwa-install-card-btn {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   width: 100%; margin-top: 16px; padding: 10px 16px;
@@ -408,7 +408,7 @@ tbody tr:hover { background: var(--table-row-hover); }
   background: #2E8B57; color: #fff;
 }
 
-/* Navbar install button � compact, only shown on Android/Desktop */
+/* Navbar install button — compact, only shown on Android/Desktop */
 .pwa-install-btn {
   display: flex; align-items: center; gap: 4px;
   font-size: 0.78rem; padding: 4px 10px;
@@ -629,7 +629,7 @@ tbody tr:hover { background: var(--table-row-hover); }
   .page-btn { min-width: 36px; min-height: 36px; }
 }
 
-/* Tablet 641�1024px */
+/* Tablet 641—1024px */
 @media (max-width: 1024px) {
   .sidebar { width: 72px; flex-shrink: 0; }
   .sidebar.mobile-open { width: 240px; }

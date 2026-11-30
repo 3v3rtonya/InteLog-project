@@ -126,7 +126,7 @@ export default function CoordinatorAllocatePage() {
                     </td>
                     <td><strong>{intern.full_name}</strong></td>
                     <td style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>
-                      {intern.student_id || '�'}
+                      {intern.student_id || '—'}
                     </td>
                     <td>
                       <select
