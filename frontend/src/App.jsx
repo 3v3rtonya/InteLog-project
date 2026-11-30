@@ -137,6 +137,7 @@ import LecturerPendingLinks from './components/LecturerPendingLinks'
 import LecturerLogsView from './components/LecturerLogsView'
 import ClockInOut from './components/ClockInOut'
 import CoordinatorDashboard from './components/CoordinatorDashboard'
+import CoordinatorAllocatePage from './components/CoordinatorAllocatePage'
 import CoordinatorPendingPage from './components/CoordinatorPendingPage'
 import CoordinatorLogsView from './components/CoordinatorLogsView'
 import WeeklySummaryList from './components/WeeklySummaryList'
@@ -212,6 +213,7 @@ export default function App() {
               <Route path="/coordinator/dashboard" element={<ProtectedRoute roles={['lecturer']}><AppLayout><CoordinatorDashboard /></AppLayout></ProtectedRoute>} />
               <Route path="/coordinator/pending"   element={<ProtectedRoute roles={['lecturer']}><AppLayout><CoordinatorPendingPage /></AppLayout></ProtectedRoute>} />
               <Route path="/coordinator/logs"      element={<ProtectedRoute roles={['lecturer']}><AppLayout><CoordinatorLogsView /></AppLayout></ProtectedRoute>} />
+              <Route path="/coordinator/allocate"  element={<ProtectedRoute roles={['lecturer']}><AppLayout><CoordinatorAllocatePage /></AppLayout></ProtectedRoute>} />
 
               {/* Weekly Summaries */}
               <Route path="/intern/weekly-summary" element={<ProtectedRoute roles={['intern']}><AppLayout><WeeklySummaryList /></AppLayout></ProtectedRoute>} />
