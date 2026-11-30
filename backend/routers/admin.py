@@ -136,14 +136,15 @@ def get_pending_requests(
     _: User = Depends(get_current_admin),
 ):
     """
-    Returns interns/supervisors in pending or waiting status
-    that have not yet been assigned to a lecturer.
+    Returns interns and their linked supervisors that have not yet been assigned
+    to a lecturer. Includes pending, waiting, AND active accounts — because
+    since the signup refactor all new interns start as active immediately.
     """
     # Subquery: intern IDs that are already assigned to a lecturer
     assigned_intern_ids = db.query(LecturerInternAssignment.intern_id).subquery()
 
     query = db.query(User).filter(
-        User.status.in_(["pending", "waiting"]),
+        User.status.in_(["pending", "waiting", "active"]),
         User.role.in_(["intern", "supervisor"]),
         ~User.id.in_(assigned_intern_ids),
     )
