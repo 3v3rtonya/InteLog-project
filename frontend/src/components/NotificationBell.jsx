@@ -2,6 +2,7 @@
 import { apiGetNotifications, apiGetUnreadCount, apiMarkRead, apiMarkAllRead } from '../services/api'
 import { useNavigate } from 'react-router-dom'
 import { Bell, User, ClipboardList, CheckCircle, XCircle, AlertTriangle, Link2, Ban } from 'lucide-react'
+import { useToast } from './Toast'
 
 export default function NotificationBell() {
   const [unread, setUnread] = useState(0)
@@ -11,6 +12,7 @@ export default function NotificationBell() {
   const [selected, setSelected] = useState(null)
   const ref = useRef()
   const navigate = useNavigate()
+  const { showToast } = useToast()
 
   const fetchCount = useCallback(async () => {
     try {
@@ -24,6 +26,26 @@ export default function NotificationBell() {
     const interval = setInterval(fetchCount, 30000) // poll every 30s
     return () => clearInterval(interval)
   }, [fetchCount])
+
+  useEffect(() => {
+    const token = sessionStorage.getItem('access_token')
+    if (!token) return
+    const IS_PROD = import.meta.env.PROD
+    const BASE = IS_PROD ? (import.meta.env.VITE_API_BASE_URL || 'https://intelog-backend.onrender.com') : ''
+    let es
+    try {
+      es = new EventSource(`${BASE}/api/notifications/stream?token=${encodeURIComponent(token)}`)
+      es.onmessage = (e) => {
+        try {
+          const notif = JSON.parse(e.data)
+          setUnread(u => u + 1)
+          showToast(notif.title || 'New notification', 'info')
+        } catch {}
+      }
+      es.onerror = () => { es.close() } // fall back to existing 30s poll on error
+    } catch {}
+    return () => { es && es.close() }
+  }, []) // empty deps — open once on mount
 
   // Close on outside click
   useEffect(() => {

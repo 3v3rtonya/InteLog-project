@@ -1,16 +1,24 @@
 """
 notifications.py - Notification bell endpoints for all roles.
 """
-from fastapi import APIRouter, Depends, Query, HTTPException
+import asyncio
+import json
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, Query, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from typing import List
 from uuid import UUID
 import math
 
-from backend.database import get_db
+from jose import JWTError
+
+from backend.database import get_db, SessionLocal
 from backend.models import Notification, User
 from backend.schemas import NotificationResponse
 from backend.dependencies import get_current_user
+from backend.services.auth_service import decode_token
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -92,3 +100,81 @@ def get_history(
         "page_size": page_size,
         "total_pages": math.ceil(total / page_size) if total > 0 else 1,
     }
+
+
+@router.get("/stream")
+async def notification_stream(token: str = Query(...)):
+    """
+    SSE endpoint for real-time notifications.
+    Accepts Bearer token via ?token= query param because EventSource
+    cannot set custom headers.
+    """
+    # Validate the token manually (can't use Depends here because we need
+    # to return a StreamingResponse before the generator runs).
+    from backend.routers.auth import _revoked_tokens
+
+    try:
+        payload = decode_token(token)
+        user_id: str = payload.get("sub")
+        token_type: str = payload.get("type")
+        if user_id is None or token_type != "access":
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+
+        jti = payload.get("jti") or (
+            str(payload.get("sub", "")) + str(payload.get("iat", ""))
+        )
+        if str(jti) in _revoked_tokens:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked")
+    except HTTPException:
+        raise
+    except JWTError as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc))
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.id == UUID(user_id)).first()
+        if user is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+        if user.status in ("suspended", "shell"):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account not active")
+        current_user_id = user.id
+    finally:
+        db.close()
+
+    async def event_generator():
+        connected_at = datetime.utcnow()
+        try:
+            while True:
+                await asyncio.sleep(5)
+                session = SessionLocal()
+                try:
+                    rows = (
+                        session.query(Notification)
+                        .filter(
+                            Notification.user_id == current_user_id,
+                            Notification.created_at > connected_at,
+                            Notification.is_read == False,
+                        )
+                        .order_by(Notification.created_at.asc())
+                        .all()
+                    )
+                    for n in rows:
+                        payload_data = json.dumps({
+                            "id": str(n.id),
+                            "type": n.type,
+                            "title": n.title,
+                            "body": n.body,
+                            "created_at": n.created_at.isoformat(),
+                        })
+                        yield f"data: {payload_data}\n\n"
+                finally:
+                    session.close()
+                yield ": keepalive\n\n"
+        except (asyncio.CancelledError, GeneratorExit):
+            return
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
