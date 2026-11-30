@@ -3,7 +3,7 @@ import { useAuth } from '../App'
 import {
   apiGetUsers, apiUpdateUser, apiDeleteUser, apiApproveUser,
   apiCreateUser, apiPromoteCoordinator, apiDemoteCoordinator,
-  apiBulkAssignInterns,
+  apiBulkAssignInterns, apiBulkDeleteUsers,
 } from '../services/api'
 import { useToast } from './Toast'
 import StatusBadge from './StatusBadge'
@@ -123,6 +123,7 @@ export default function UserManagement() {
   const [bulkAction, setBulkAction]   = useState('')
   const [bulkLecturer, setBulkLecturer] = useState('')
   const [lecturerList, setLecturerList] = useState([])
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false)
 
   const [editForm, setEditForm] = useState({
     full_name: '', phone: '', status: 'active', school: '', department: '',
@@ -249,6 +250,10 @@ export default function UserManagement() {
         if (!bulkLecturer) { showToast('Select a lecturer first', 'error'); return }
         await apiBulkAssignInterns({ intern_ids: ids, lecturer_id: bulkLecturer })
         showToast(`${ids.length} intern(s) assigned`, 'success')
+      } else if (bulkAction === 'delete') {
+        // Show confirm dialog instead of acting immediately
+        setBulkDeleteConfirm(true)
+        return
       }
     } catch (err) {
       showToast(err.response?.data?.detail || 'Bulk action failed', 'error')
@@ -256,6 +261,20 @@ export default function UserManagement() {
     setSelected(new Set())
     setBulkAction('')
     setBulkLecturer('')
+    load(page)
+  }
+
+  const handleBulkDeleteConfirmed = async () => {
+    const ids = [...selected]
+    setBulkDeleteConfirm(false)
+    try {
+      const { data } = await apiBulkDeleteUsers(ids)
+      showToast(`${data.deleted} user(s) deleted`, 'success')
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Bulk delete failed', 'error')
+    }
+    setSelected(new Set())
+    setBulkAction('')
     load(page)
   }
 
@@ -321,6 +340,7 @@ export default function UserManagement() {
                 <option value="activate">Activate</option>
                 <option value="suspend">Suspend</option>
                 <option value="assign">Assign to Lecturer</option>
+                <option value="delete">🗑 Delete Selected</option>
               </select>
               {bulkAction === 'assign' && (
                 <select
@@ -347,21 +367,20 @@ export default function UserManagement() {
           <table className="table">
             <thead>
               <tr>
-                {filters.role === 'intern' && (
-                  <th style={{ width: 40 }}>
-                    <input
-                      type="checkbox"
-                      checked={selected.size === users.length && users.length > 0}
-                      onChange={() => {
-                        if (selected.size === users.length) {
-                          setSelected(new Set())
-                        } else {
-                          setSelected(new Set(users.map(u => u.id)))
-                        }
-                      }}
-                    />
-                  </th>
-                )}
+                {/* Checkbox column — always visible for bulk actions */}
+                <th style={{ width: 40 }}>
+                  <input
+                    type="checkbox"
+                    checked={selected.size === users.length && users.length > 0}
+                    onChange={() => {
+                      if (selected.size === users.length) {
+                        setSelected(new Set())
+                      } else {
+                        setSelected(new Set(users.map(u => u.id)))
+                      }
+                    }}
+                  />
+                </th>
                 <th>Name</th>
                 <th>Email</th>
                 <th>Role</th>
@@ -374,22 +393,20 @@ export default function UserManagement() {
             <tbody>
               {users.map(u => (
                 <tr key={u.id}>
-                  {filters.role === 'intern' && (
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={selected.has(u.id)}
-                        onChange={() => {
-                          setSelected(prev => {
-                            const next = new Set(prev)
-                            if (next.has(u.id)) next.delete(u.id)
-                            else next.add(u.id)
-                            return next
-                          })
-                        }}
-                      />
-                    </td>
-                  )}
+                  <td>
+                    <input
+                      type="checkbox"
+                      checked={selected.has(u.id)}
+                      onChange={() => {
+                        setSelected(prev => {
+                          const next = new Set(prev)
+                          if (next.has(u.id)) next.delete(u.id)
+                          else next.add(u.id)
+                          return next
+                        })
+                      }}
+                    />
+                  </td>
                   <td><strong>{u.full_name}</strong></td>
                   <td style={{ fontSize: '0.85rem' }}>{u.email}</td>
                   <td>
@@ -515,6 +532,16 @@ export default function UserManagement() {
         confirmLabel="Delete"
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}
+      />
+
+      {/* -- Bulk delete confirm ---------------------------------------------- */}
+      <ConfirmDialog
+        isOpen={bulkDeleteConfirm}
+        title={`Delete ${selected.size} User${selected.size !== 1 ? 's' : ''}?`}
+        message={`This will permanently delete ${selected.size} selected user${selected.size !== 1 ? 's' : ''} and all their associated data. The system admin account is protected and will be skipped. This cannot be undone.`}
+        confirmLabel={`Delete ${selected.size} User${selected.size !== 1 ? 's' : ''}`}
+        onConfirm={handleBulkDeleteConfirmed}
+        onCancel={() => { setBulkDeleteConfirm(false); setBulkAction('') }}
       />
     </div>
   )

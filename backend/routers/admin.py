@@ -395,6 +395,44 @@ def delete_user(
     db.commit()
 
 
+@router.delete("/users/bulk", status_code=200)
+def bulk_delete_users(
+    payload: dict,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    """
+    Bulk-delete multiple user accounts by ID list.
+    Protects the system admin account and the calling admin's own account.
+    Returns a count of deleted users.
+    """
+    from typing import List as _List
+    ids: _List[str] = payload.get("user_ids", [])
+    if not ids:
+        raise HTTPException(400, "No user IDs provided")
+    if len(ids) > 200:
+        raise HTTPException(400, "Maximum 200 users per bulk delete")
+
+    deleted = 0
+    for user_id in ids:
+        try:
+            uid = UUID(str(user_id))
+        except ValueError:
+            continue
+        if uid == admin.id:
+            continue  # never delete yourself
+        target = db.query(User).filter(User.id == uid).first()
+        if not target:
+            continue
+        if target.email == SYSTEM_ADMIN_EMAIL:
+            continue  # never delete the seeded system admin
+        db.delete(target)
+        deleted += 1
+
+    db.commit()
+    return {"deleted": deleted}
+
+
 
 
 
