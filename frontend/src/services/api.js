@@ -108,15 +108,9 @@ export const apiGetNotificationHistory = (p = 1) => api.get(`/notifications/hist
 //  Geofence (supervisor-only pin/re-pin) 
 export const apiGetMyGeofence = () => api.get('/geofence/my')
 export const apiPinGeofence = (d) => api.post('/geofence/pin', d)
-export const apiCheckGeofence = (lat, lon, accuracyM = null) => {
-  const params = new URLSearchParams({ latitude: lat, longitude: lon })
-  if (accuracyM != null && accuracyM > 0) params.append('accuracy_m', accuracyM.toFixed(1))
-  return api.get(`/geofence/check?${params.toString()}`)
-}
 
 //  Admin " users & logs 
 export const apiGetPendingRequests = (p = 1) => api.get(`/admin/pending-requests?page=${p}`)
-export const apiRepairLink = (d) => api.post('/admin/repair-link', d)
 export const apiGetUsers = (params = {}) => api.get('/admin/users', { params })
 export const apiCreateUser = (d) => api.post('/admin/users', d)
 export const apiUpdateUser = (id, d) => api.put(`/admin/users/${id}`, d)
@@ -125,10 +119,6 @@ export const apiDeleteUser = (id) => api.delete(`/admin/users/${id}`)
 export const apiGetFlaggedLogs = (p = 1) => api.get(`/admin/flagged-logs?page=${p}`)
 export const apiGetAllLogs = (params = {}) => api.get('/admin/logs', { params })
 export const apiGetAdminLog = (id) => api.get(`/admin/logs/${id}`)
-export const apiGetSites = () => api.get('/admin/sites')
-export const apiCreateSite = (d) => api.post('/admin/sites', d)
-export const apiUpdateSite = (id, d) => api.put(`/admin/sites/${id}`, d)
-export const apiDeleteSite = (id) => api.delete(`/admin/sites/${id}`)
 
 export const apiExportInterns = () => api.get('/admin/interns/export', { responseType: 'blob' })
 

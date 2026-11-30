@@ -306,40 +306,4 @@ def send_approval_email(user_email: str, user_name: str,
     send_email(user_email, "InteLog MIS - Your Account is Now Active", html, text)
 
 
-def send_login_notification(user_email: str, user_name: str,
-                             role: str, login_time: str) -> None:
-    """Security login alert -- not currently wired (optional)."""
-    role_label = role.capitalize()
-    html = _wrap(f"""
-        <h2 style="color:{_RED};margin-top:0">New Login Detected </h2>
-        <p>Dear <strong>{user_name}</strong>,</p>
-        <p>A new login was detected on your <strong>{role_label}</strong> account:</p>
-        <table style="background:#fff;border:1px solid #ddd;border-radius:6px;
-                      width:100%;border-collapse:collapse">
-          <tr>
-            <td style="padding:8px 14px;font-weight:bold;color:#555">Time</td>
-            <td style="padding:8px 14px;color:#222">{login_time}</td>
-          </tr>
-          <tr style="background:#f9f9f9">
-            <td style="padding:8px 14px;font-weight:bold;color:#555">Account</td>
-            <td style="padding:8px 14px;color:#222">{user_email}</td>
-          </tr>
-        </table>
-        <div style="background:#FFEBEE;padding:12px 16px;border-left:4px solid {_RED};
-                    border-radius:4px;margin-top:16px;color:#555">
-           If this wasn't you, reset your password immediately using the
-          <a href="{settings.FRONTEND_URL}/login" style="color:{_RED}">Forgot Password</a> link.
-        </div>
-    """)
-    text = (
-        f"Hi {user_name},\n\n"
-        f"New login detected on your {role_label} account at {login_time}.\n"
-        f"If this wasn't you, reset your password at: {settings.FRONTEND_URL}/login"
-    )
-    send_email(user_email, "InteLog MIS - New Login to Your Account", html, text)
 
-
-def send_otp_email(supervisor_email: str, supervisor_name: str,
-                   otp: str, log_date: str) -> None:
-    """Legacy -- not used in v2.0."""
-    pass

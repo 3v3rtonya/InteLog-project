@@ -179,30 +179,6 @@ class LecturerSignupRequest(BaseModel):
     @classmethod
     def v_password(cls, v): return _strong_password(v)
 
-class SignupRequest(BaseModel):
-    """Generic signup  used for admin-created accounts."""
-    model_config = ConfigDict(str_strip_whitespace=True)
-    full_name: str
-    email: str
-    phone: Optional[str] = None
-    password: str
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def v_email(cls, v): return _norm_email(v)
-
-    @field_validator("full_name", mode="before")
-    @classmethod
-    def v_name(cls, v):
-        s = str(v).strip()
-        if len(s) < 2:
-            raise ValueError("Full name must be at least 2 characters")
-        return s
-
-    @field_validator("password", mode="before")
-    @classmethod
-    def v_password(cls, v): return _strong_password(v)
-
 
 class LoginRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -393,7 +369,6 @@ class LogbookBase(BaseModel):
 class LogbookCreate(LogbookBase):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
-    accuracy_m: Optional[float] = None
     status: str = "draft"
     is_onsite: Optional[bool] = False
     ai_classification: Optional[str] = None
@@ -425,7 +400,6 @@ class LogUpdateRequest(BaseModel):
     supervisor_comments: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
-    accuracy_m: Optional[float] = None
     status: Optional[str] = None
     ai_classification: Optional[str] = None
     ai_confidence: Optional[float] = None
