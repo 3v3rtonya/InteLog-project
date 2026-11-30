@@ -3,6 +3,7 @@ import { useAuth } from '../App'
 import {
   apiGetUsers, apiUpdateUser, apiDeleteUser, apiApproveUser,
   apiCreateUser, apiPromoteCoordinator, apiDemoteCoordinator,
+  apiBulkAssignInterns,
 } from '../services/api'
 import { useToast } from './Toast'
 import StatusBadge from './StatusBadge'
@@ -117,6 +118,12 @@ export default function UserManagement() {
   const [createAdmin, setCreateAdmin]     = useState(false)
   const [deleteId, setDeleteId]           = useState(null)
 
+  // Bulk-action state (intern tab)
+  const [selected, setSelected]       = useState(new Set())
+  const [bulkAction, setBulkAction]   = useState('')
+  const [bulkLecturer, setBulkLecturer] = useState('')
+  const [lecturerList, setLecturerList] = useState([])
+
   const [editForm, setEditForm] = useState({
     full_name: '', phone: '', status: 'active', school: '', department: '',
   })
@@ -139,6 +146,18 @@ export default function UserManagement() {
   }
 
   useEffect(() => { load(1) }, [filters])
+
+  // Load lecturers when intern tab is active
+  useEffect(() => {
+    if (filters.role === 'intern' || filters.role === '') {
+      apiGetUsers({ role: 'lecturer', status: 'active', page_size: 100 })
+        .then(r => setLecturerList(r.data.items || []))
+        .catch(() => {})
+    }
+  }, [filters.role])
+
+  // Clear selection when filters or page change
+  useEffect(() => { setSelected(new Set()) }, [filters, page])
 
   const openEdit = (user) => {
     setEditForm({
@@ -213,6 +232,30 @@ export default function UserManagement() {
 
   const setFilter = k => e => setFilters(f => ({ ...f, [k]: e.target.value }))
 
+  const handleBulkApply = async () => {
+    if (!bulkAction) return
+    const ids = [...selected]
+    try {
+      if (bulkAction === 'activate') {
+        for (const id of ids) await apiUpdateUser(id, { status: 'active' })
+        showToast(`${ids.length} user(s) activated`, 'success')
+      } else if (bulkAction === 'suspend') {
+        for (const id of ids) await apiUpdateUser(id, { status: 'suspended' })
+        showToast(`${ids.length} user(s) suspended`, 'success')
+      } else if (bulkAction === 'assign') {
+        if (!bulkLecturer) { showToast('Select a lecturer first', 'error'); return }
+        await apiBulkAssignInterns({ intern_ids: ids, lecturer_id: bulkLecturer })
+        showToast(`${ids.length} intern(s) assigned`, 'success')
+      }
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Bulk action failed', 'error')
+    }
+    setSelected(new Set())
+    setBulkAction('')
+    setBulkLecturer('')
+    load(page)
+  }
+
   return (
     <div>
       {/* Header */}
@@ -261,9 +304,61 @@ export default function UserManagement() {
         </div>
       ) : (
         <div className="card" style={{ padding: 0 }}>
+          {/* Bulk action toolbar — only when interns are selected */}
+          {selected.size > 0 && (
+            <div style={{ padding: '12px 16px', background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>{selected.size} selected</span>
+              <select
+                className="form-select"
+                style={{ width: 'auto' }}
+                value={bulkAction}
+                onChange={e => setBulkAction(e.target.value)}
+              >
+                <option value="">-- action --</option>
+                <option value="activate">Activate</option>
+                <option value="suspend">Suspend</option>
+                <option value="assign">Assign to Lecturer</option>
+              </select>
+              {bulkAction === 'assign' && (
+                <select
+                  className="form-select"
+                  style={{ width: 'auto' }}
+                  value={bulkLecturer}
+                  onChange={e => setBulkLecturer(e.target.value)}
+                >
+                  <option value="">-- select lecturer --</option>
+                  {lecturerList.map(l => (
+                    <option key={l.id} value={l.id}>{l.full_name}</option>
+                  ))}
+                </select>
+              )}
+              <button
+                className="btn btn-primary btn-sm"
+                disabled={!bulkAction || (bulkAction === 'assign' && !bulkLecturer)}
+                onClick={handleBulkApply}
+              >
+                Apply to {selected.size} selected
+              </button>
+            </div>
+          )}
           <table className="table">
             <thead>
               <tr>
+                {filters.role === 'intern' && (
+                  <th style={{ width: 40 }}>
+                    <input
+                      type="checkbox"
+                      checked={selected.size === users.length && users.length > 0}
+                      onChange={() => {
+                        if (selected.size === users.length) {
+                          setSelected(new Set())
+                        } else {
+                          setSelected(new Set(users.map(u => u.id)))
+                        }
+                      }}
+                    />
+                  </th>
+                )}
                 <th>Name</th>
                 <th>Email</th>
                 <th>Role</th>
@@ -276,6 +371,22 @@ export default function UserManagement() {
             <tbody>
               {users.map(u => (
                 <tr key={u.id}>
+                  {filters.role === 'intern' && (
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={selected.has(u.id)}
+                        onChange={() => {
+                          setSelected(prev => {
+                            const next = new Set(prev)
+                            if (next.has(u.id)) next.delete(u.id)
+                            else next.add(u.id)
+                            return next
+                          })
+                        }}
+                      />
+                    </td>
+                  )}
                   <td><strong>{u.full_name}</strong></td>
                   <td style={{ fontSize: '0.85rem' }}>{u.email}</td>
                   <td>
