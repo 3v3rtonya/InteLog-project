@@ -111,6 +111,7 @@ import { SidebarProvider } from './context/SidebarContext'
 import { ToastProvider } from './components/Toast'
 import ResetPasswordPage from './components/ResetPasswordPage'
 import NotificationHistory from './components/NotificationHistory'
+import UpdateBanner from './components/UpdateBanner'
 import SlowRequestBanner from './components/SlowRequestBanner'
 
 import InternDashboard from './components/InternDashboard'
@@ -169,6 +170,7 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <ToastProvider>
+            <UpdateBanner />
             <Routes>
               <Route path="/" element={<RootRedirect />} />
               <Route path="/login" element={<AuthPage />} />
