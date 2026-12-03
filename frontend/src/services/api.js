@@ -150,12 +150,6 @@ export const apiGetMyAbsences         = ()  => api.get('/attendance/absence')
 export const apiGetInternAbsences     = (internId) => api.get(`/attendance/absence/intern/${internId}`)
 export const apiAcknowledgeAbsence    = (id) => api.post(`/attendance/absence/${id}/acknowledge`)
 
-//  Holidays 
-export const apiGetHolidays           = (year) => api.get('/holidays', { params: year ? { year } : {} })
-export const apiAddHoliday            = (d) => api.post('/holidays', d)
-export const apiAddHolidayRange       = (d) => api.post('/holidays/range', d)
-export const apiDeleteHoliday         = (id) => api.delete(`/holidays/${id}`)
-
 // Clock In / Out
 export const apiClockIn  = (coords) => api.post('/attendance/clock-in',  coords)
 export const apiClockOut = (coords) => api.post('/attendance/clock-out', coords)

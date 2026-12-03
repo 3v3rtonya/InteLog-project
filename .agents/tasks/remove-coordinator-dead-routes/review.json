@@ -1,0 +1,16 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "rule": "Cross-check: nothing shared with admin/intern/supervisor was deleted",
+      "file_refs": [
+        "frontend/src/components/Sidebar.jsx",
+        "frontend/src/App.jsx"
+      ],
+      "evidence": "Commit 72440af removes the supervisor 'Non-Working Days' sidebar link (SUPERVISOR_LINKS entry for /supervisor/calendar with the Calendar icon) and the corresponding protected route <Route path='/supervisor/calendar' element={<ProtectedRoute roles={['supervisor']}><AppLayout><HolidayManager /></AppLayout></ProtectedRoute>}> plus the HolidayManager import from App.jsx. The HolidayManager.jsx component file still exists on disk but is now unreachable. This change is not part of the stated task (remove coordinator backend routes) and was not requested.",
+      "consequence": "Supervisors can no longer reach the Non-Working Days / holiday calendar page. Navigating to /supervisor/calendar falls through to the wildcard <Navigate to='/' replace /> route.",
+      "correction": "Restore in Sidebar.jsx: add Calendar to lucide-react imports and add { to: '/supervisor/calendar', label: 'Non-Working Days', icon: <Calendar size={20} /> } back into SUPERVISOR_LINKS. Restore in App.jsx: add 'import HolidayManager from ./components/HolidayManager' and add <Route path='/supervisor/calendar' element={<ProtectedRoute roles={['supervisor']}><AppLayout><HolidayManager /></AppLayout></ProtectedRoute>} /> back under the Supervisor section."
+    }
+  ],
+  "reviewDoc": "C:\\Users\\User\\Desktop\\PROJECTS\\PROJECTS everton\\InteLog\\.agents\\tasks\\remove-coordinator-dead-routes\\review.md"
+}

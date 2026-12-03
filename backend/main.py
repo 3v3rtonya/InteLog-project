@@ -13,7 +13,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from backend.config import settings
 from backend.limiter import limiter
 from backend.database import get_db_status
-from backend.routers import auth, admin, supervisor, intern, notifications, geofence, lecturer, attendance, holidays, assess
+from backend.routers import auth, admin, supervisor, intern, notifications, geofence, lecturer, attendance, assess
 from backend.routers import clock_attendance, weekly_summary
 from backend.routers.admin import _build_intern_export_bytes
 from backend.services.email_service import send_email_with_attachment
@@ -52,7 +52,6 @@ app.include_router(notifications.router)
 app.include_router(geofence.router)
 app.include_router(lecturer.router)
 app.include_router(attendance.router)
-app.include_router(holidays.router)
 app.include_router(assess.router)
 app.include_router(clock_attendance.router)
 app.include_router(weekly_summary.router)

@@ -24,7 +24,6 @@ vi.mock('../services/api', () => ({
   apiAssessLogbook:     vi.fn(),
   apiUploadImage:       vi.fn(),
   apiDeleteImage:       vi.fn(),
-  apiGetHolidays:       vi.fn(() => Promise.resolve({ data: [] })),
   default:              {},
 }))
 

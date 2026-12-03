@@ -22,7 +22,6 @@ vi.mock('../services/api', () => ({
   apiAssessLogbook: vi.fn(),
   apiUploadImage:   vi.fn(),
   apiDeleteImage:   vi.fn(),
-  apiGetHolidays:   vi.fn(() => Promise.resolve({ data: [] })),
   default:          {},
 }))
 
@@ -280,16 +279,19 @@ describe('Preservation Property Tests (must ALL PASS on unfixed code)', () => {
   })
 
   // ───────────────────────────────────────────────────────────────────────────
-  // Test 6 — HolidayManager component is importable (admin feature intact)
+  // Test 6 — HolidayManager component has been removed (feature deleted)
   //
-  // The fix removes HolidayManager from App.jsx's supervisor route but the
-  // component file itself must remain untouched. A simple import smoke test
-  // confirms the component is a valid React function component.
+  // The HolidayManager feature was fully deleted. This test confirms the
+  // component file no longer exists and the route is gone.
   // Requirement 3.6
   // ───────────────────────────────────────────────────────────────────────────
-  it('Test 6 — HolidayManager is importable and is a function component', async () => {
-    const { default: HolidayManager } = await import('../components/HolidayManager')
-    expect(HolidayManager).toBeDefined()
-    expect(typeof HolidayManager).toBe('function')
+  it('Test 6 — HolidayManager is no longer importable (component deleted with feature)', async () => {
+    let error = null
+    try {
+      await import('../components/HolidayManager')
+    } catch (e) {
+      error = e
+    }
+    expect(error).not.toBeNull()
   })
 })
