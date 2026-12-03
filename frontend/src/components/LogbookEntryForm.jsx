@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { apiCreateLog, apiUpdateLog, apiGetLog, apiGetLogs, apiAssessLogbook } from '../services/api'
+import { apiCreateLog, apiUpdateLog, apiGetLog, apiGetLogs, apiAssessLogbook, apiGetPeriodStatus } from '../services/api'
 import { useToast } from './Toast'
 import ImageUploader from './ImageUploader'
 import PIIScrubPreview from './PIIScrubPreview'
@@ -28,9 +28,17 @@ export default function LogbookEntryForm() {
   const [errors, setErrors] = useState({})
   const [assessment, setAssessment] = useState(null)
   const [assessing, setAssessing] = useState(false)
+  const [periodStatus, setPeriodStatus] = useState(null)
 
   const { saveStatus, savedAt } = useAutosave(form, logId, setLogId, saving || submitting)
   const [pendingDraft, setPendingDraft] = useState(null)
+
+  // Check attachment period status
+  useEffect(() => {
+    apiGetPeriodStatus()
+      .then(r => setPeriodStatus(r.data))
+      .catch(() => setPeriodStatus(null))
+  }, [])
 
   // Load existing draft when editing, or resume today's draft in new-entry mode
   useEffect(() => {
@@ -133,14 +141,19 @@ export default function LogbookEntryForm() {
       setAssessment(data)
       showToast('Assessment complete', 'success')
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Failed to assess entry', 'error')
+      console.error('Assessment error:', err)
+      const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message || 'Failed to assess entry'
+      showToast(errorMsg, 'error')
     } finally {
       setAssessing(false)
     }
   }
 
   const saveDraft = async () => {
-    if (!validate()) return null
+    if (!validate()) {
+      showToast('Please check the form for errors before saving.', 'warning')
+      return null
+    }
     setSaving(true)
     try {
       let data
@@ -153,7 +166,9 @@ export default function LogbookEntryForm() {
       showToast('Draft saved!', 'success')
       return data.id
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Save failed', 'error')
+      console.error('Save draft error:', err)
+      const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message || 'Save failed'
+      showToast(errorMsg, 'error')
       return null
     } finally {
       setSaving(false)
@@ -161,7 +176,10 @@ export default function LogbookEntryForm() {
   }
 
   const handleSubmit = async () => {
-    if (!validate()) return
+    if (!validate()) {
+      showToast('Please check the form for errors before submitting.', 'warning')
+      return
+    }
     setSubmitting(true)
     try {
       const payload = {
@@ -176,7 +194,9 @@ export default function LogbookEntryForm() {
       showToast('Log submitted for approval!', 'success')
       navigate('/intern/logs')
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Submission failed', 'error')
+      console.error('Submit error:', err)
+      const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message || 'Submission failed'
+      showToast(errorMsg, 'error')
     } finally {
       setSubmitting(false)
     }
@@ -194,6 +214,40 @@ export default function LogbookEntryForm() {
       </div>
 
       <div className="card">
+        {/* Attachment period warning */}
+        {periodStatus?.status === 'no_dates' && (
+          <div className="alert alert-warning" style={{ marginBottom: 16 }}>
+            <AlertTriangle size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
+            <strong>Attachment dates not set.</strong> You must set your attachment start and end dates before you can submit, save, or assess log entries.{' '}
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ marginLeft: 8 }}
+              onClick={() => navigate('/intern/dashboard')}
+            >
+              Set Dates on Dashboard
+            </button>
+          </div>
+        )}
+        {periodStatus?.status === 'before' && (
+          <div className="alert alert-warning" style={{ marginBottom: 16 }}>
+            <AlertTriangle size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
+            Your attachment period has not started yet (starts {periodStatus?.attachment_start}). Log submissions will be rejected until then.
+          </div>
+        )}
+        {periodStatus?.status === 'expired' && (
+          <div className="alert alert-error" style={{ marginBottom: 16 }}>
+            <AlertTriangle size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
+            Your attachment period has ended. Log submissions are no longer accepted.
+          </div>
+        )}
+        {periodStatus?.status === 'read_only' && (
+          <div className="alert alert-warning" style={{ marginBottom: 16 }}>
+            <AlertTriangle size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
+            You are in the 3-day read-only window after your attachment ended. Log submissions are closed.
+          </div>
+        )}
+
         {/* Date */}
         <div className="form-group">
           <label className="form-label" htmlFor="log-date">Entry Date *</label>

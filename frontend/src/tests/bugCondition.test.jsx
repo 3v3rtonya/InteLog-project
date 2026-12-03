@@ -22,6 +22,7 @@ vi.mock('../services/api', () => ({
   apiGetLog:            vi.fn(),
   apiGetLogs:           vi.fn(() => Promise.resolve({ data: { items: [] } })),
   apiAssessLogbook:     vi.fn(),
+  apiGetPeriodStatus:   vi.fn(() => Promise.resolve({ data: { status: 'active' } })),
   apiUploadImage:       vi.fn(),
   apiDeleteImage:       vi.fn(),
   default:              {},
