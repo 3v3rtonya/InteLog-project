@@ -5,7 +5,7 @@ import { SidebarContext } from '../context/SidebarContext'
 import {
   Home, BookOpen, BarChart, ClipboardList,
   Users, MapPin, Calendar, GraduationCap, Clock,
-  Inbox, User, AlertTriangle, ChevronLeft, ChevronRight
+  User, AlertTriangle, ChevronLeft, ChevronRight
 , FileText } from 'lucide-react'
 
 const INTERN_LINKS = [
@@ -30,12 +30,12 @@ const LECTURER_LINKS = [
   { to: '/lecturer/weekly-summaries',    label: 'Weekly Summaries', icon: <FileText size={20} /> },
 ]
 const ADMIN_LINKS = [
-  { to: '/admin/dashboard',   label: 'Dashboard',             icon: <Home size={20} /> },
-  { to: '/admin/pending',     label: 'Unassigned Queue',      icon: <Clock size={20} /> },
-  { to: '/admin/users',       label: 'All Users',             icon: <User size={20} /> },
-  { to: '/admin/logs',        label: 'All Logs',              icon: <ClipboardList size={20} /> },
-  { to: '/admin/flagged',     label: 'Flagged Logs',          icon: <AlertTriangle size={20} /> },
-  { to: '/admin/weekly-summaries',       label: 'Weekly Summaries', icon: <FileText size={20} /> },
+  { to: '/admin/dashboard',        label: 'Dashboard',         icon: <Home size={20} /> },
+  { to: '/admin/pending',          label: 'Unassigned Queue',  icon: <Clock size={20} /> },
+  { to: '/admin/users',            label: 'All Users',         icon: <User size={20} /> },
+  { to: '/admin/logs',             label: 'School Logs',       icon: <ClipboardList size={20} /> },
+  { to: '/admin/flagged',          label: 'Flagged Logs',      icon: <AlertTriangle size={20} /> },
+  { to: '/admin/weekly-summaries', label: 'Weekly Summaries',  icon: <FileText size={20} /> },
 ]
 const ROLE_LABEL = { admin:'Administrator', lecturer:'Lecturer', supervisor:'Supervisor', intern:'Intern' }
 
@@ -58,16 +58,7 @@ export default function Sidebar() {
   if (user.role === 'admin') {
     links = ADMIN_LINKS
   } else if (user.role === 'lecturer') {
-    links = [...LECTURER_LINKS]
-    if (user.is_coordinator) {
-      links = [
-        ...links,
-        { to: '/coordinator/dashboard', label: 'School Overview',    icon: <Home size={20} /> },
-        { to: '/coordinator/pending',   label: 'Pending Approvals',  icon: <Clock size={20} /> },
-        { to: '/coordinator/allocate',  label: 'Allocate Interns',   icon: <Inbox size={20} /> },
-        { to: '/coordinator/logs',      label: 'School Logs',        icon: <ClipboardList size={20} /> },
-      ]
-    }
+    links = LECTURER_LINKS
   } else if (user.role === 'supervisor') {
     links = SUPERVISOR_LINKS
   } else {

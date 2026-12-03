@@ -6,6 +6,12 @@ A full-stack web platform for managing intern onboarding, daily logbooks, superv
 
 ---
 
+## Hosting note (Render free tier)
+
+The backend is deployed on Render's **free tier**. Free-tier web services spin down automatically after 15 minutes of inactivity and take roughly 30–60 seconds to cold-start on the next request. This is a Render platform limitation. To eliminate cold starts, upgrade the instance type to **Starter** or higher in the Render dashboard (render.com/pricing).
+
+---
+
 ## Tech Stack
 
 | Layer    | Technology                                      |

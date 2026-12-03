@@ -26,42 +26,21 @@ const api = axios.create({ baseURL: BASE_URL, withCredentials: true })
 
 let _token = sessionStorage.getItem('access_token') || null
 let _onLogout = null
-let _slowCount = 0
-
-function _clearSlowTimer(config) {
-  if (!config) return
-  clearTimeout(config._slowTimerId)
-  if (config._slowFired) {
-    _slowCount = Math.max(0, _slowCount - 1)
-    if (_slowCount === 0) {
-      window.dispatchEvent(new CustomEvent('slow-request', { detail: false }))
-    }
-  }
-}
 
 export const setToken = (t) => { _token = t; if (t) sessionStorage.setItem('access_token', t); else sessionStorage.removeItem('access_token') }
 export const setLogoutHandler = (fn) => { _onLogout = fn }
 
 api.interceptors.request.use((config) => {
   if (_token) config.headers.Authorization = `Bearer ${_token}`
-  // Slow-request banner: start a 4-second timer; fire banner if still pending
-  const timerId = setTimeout(() => {
-    config._slowFired = true
-    _slowCount++
-    window.dispatchEvent(new CustomEvent('slow-request', { detail: true }))
-  }, 4000)
-  config._slowTimerId = timerId
   return config
 })
 
 let refreshing = false
 api.interceptors.response.use(
   (r) => {
-    _clearSlowTimer(r.config)
     return r
   },
   async (err) => {
-    _clearSlowTimer(err.config)
     const orig = err.config
     if (err.response?.status === 401 && !orig._retry && !refreshing) {
       orig._retry = true

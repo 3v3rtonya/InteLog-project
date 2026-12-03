@@ -112,7 +112,6 @@ import { ToastProvider } from './components/Toast'
 import ResetPasswordPage from './components/ResetPasswordPage'
 import NotificationHistory from './components/NotificationHistory'
 import UpdateBanner from './components/UpdateBanner'
-import SlowRequestBanner from './components/SlowRequestBanner'
 
 import InternDashboard from './components/InternDashboard'
 import LogbookList from './components/LogbookList'
@@ -166,7 +165,6 @@ function AppLayout({ children }) {
 export default function App() {
   return (
     <BrowserRouter>
-      <SlowRequestBanner />
       <ThemeProvider>
         <AuthProvider>
           <ToastProvider>

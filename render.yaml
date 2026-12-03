@@ -1,9 +1,20 @@
+# NOTE: This service runs on Render's free tier.
+# Free-tier web services automatically spin down after 15 minutes of
+# inactivity and take approximately 30-60 seconds to cold-start on the
+# next request. This is a Render platform limitation. To eliminate cold
+# starts, upgrade the instance type to "Starter" or higher in the Render
+# dashboard (render.com/pricing).
+
 services:
   - type: web
     name: intelog-backend
     runtime: python
     rootDir: .
     buildCommand: pip install -r backend/requirements.txt
+    # preDeployCommand runs migrations once per deploy, before traffic is
+    # switched to the new instance. This keeps startup.py fast at runtime
+    # because all migrations are already marked applied.
+    preDeployCommand: python startup.py --migrate-only
     startCommand: python startup.py
     envVars:
       - key: DATABASE_URL
