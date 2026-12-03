@@ -129,6 +129,7 @@ import PendingRequestsList from './components/PendingRequestsList'
 import UserManagement from './components/UserManagement'
 import FlaggedLogsList from './components/FlaggedLogsList'
 import AdminLogsView from './components/AdminLogsView'
+import HolidayManager from './components/HolidayManager'
 
 import LecturerDashboard from './components/LecturerDashboard'
 import LecturerInternList from './components/LecturerInternList'
@@ -189,6 +190,7 @@ export default function App() {
               <Route path="/supervisor/logs" element={<ProtectedRoute roles={['supervisor']}><AppLayout><PendingLogsList /></AppLayout></ProtectedRoute>} />
               <Route path="/supervisor/interns" element={<ProtectedRoute roles={['supervisor']}><AppLayout><InternManagement /></AppLayout></ProtectedRoute>} />
               <Route path="/supervisor/location" element={<ProtectedRoute roles={['supervisor']}><AppLayout><GeofencePin /></AppLayout></ProtectedRoute>} />
+              <Route path="/supervisor/calendar" element={<ProtectedRoute roles={['supervisor']}><AppLayout><HolidayManager /></AppLayout></ProtectedRoute>} />
 
 
               {/* Admin */}
