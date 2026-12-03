@@ -129,17 +129,12 @@ import PendingRequestsList from './components/PendingRequestsList'
 import UserManagement from './components/UserManagement'
 import FlaggedLogsList from './components/FlaggedLogsList'
 import AdminLogsView from './components/AdminLogsView'
-import HolidayManager from './components/HolidayManager'
 
 import LecturerDashboard from './components/LecturerDashboard'
 import LecturerInternList from './components/LecturerInternList'
 import LecturerPendingLinks from './components/LecturerPendingLinks'
 import LecturerLogsView from './components/LecturerLogsView'
 import ClockInOut from './components/ClockInOut'
-import CoordinatorDashboard from './components/CoordinatorDashboard'
-import CoordinatorAllocatePage from './components/CoordinatorAllocatePage'
-import CoordinatorPendingPage from './components/CoordinatorPendingPage'
-import CoordinatorLogsView from './components/CoordinatorLogsView'
 import WeeklySummaryList from './components/WeeklySummaryList'
 import WeeklySummaryForm from './components/WeeklySummaryForm'
 import WeeklySummaryReview from './components/WeeklySummaryReview'
@@ -194,7 +189,7 @@ export default function App() {
               <Route path="/supervisor/logs" element={<ProtectedRoute roles={['supervisor']}><AppLayout><PendingLogsList /></AppLayout></ProtectedRoute>} />
               <Route path="/supervisor/interns" element={<ProtectedRoute roles={['supervisor']}><AppLayout><InternManagement /></AppLayout></ProtectedRoute>} />
               <Route path="/supervisor/location" element={<ProtectedRoute roles={['supervisor']}><AppLayout><GeofencePin /></AppLayout></ProtectedRoute>} />
-              <Route path="/supervisor/calendar" element={<ProtectedRoute roles={['supervisor']}><AppLayout><HolidayManager /></AppLayout></ProtectedRoute>} />
+
 
               {/* Admin */}
               <Route path="/admin/dashboard" element={<ProtectedRoute roles={['admin']}><AppLayout><AdminDashboard /></AppLayout></ProtectedRoute>} />
@@ -208,12 +203,6 @@ export default function App() {
               <Route path="/lecturer/interns" element={<ProtectedRoute roles={['lecturer']}><AppLayout><LecturerInternList /></AppLayout></ProtectedRoute>} />
               <Route path="/lecturer/pending-links" element={<ProtectedRoute roles={['lecturer']}><AppLayout><LecturerPendingLinks /></AppLayout></ProtectedRoute>} />
               <Route path="/lecturer/logs" element={<ProtectedRoute roles={['lecturer']}><AppLayout><LecturerLogsView /></AppLayout></ProtectedRoute>} />
-
-              {/* Coordinator */}
-              <Route path="/coordinator/dashboard" element={<ProtectedRoute roles={['lecturer']}><AppLayout><CoordinatorDashboard /></AppLayout></ProtectedRoute>} />
-              <Route path="/coordinator/pending"   element={<ProtectedRoute roles={['lecturer']}><AppLayout><CoordinatorPendingPage /></AppLayout></ProtectedRoute>} />
-              <Route path="/coordinator/logs"      element={<ProtectedRoute roles={['lecturer']}><AppLayout><CoordinatorLogsView /></AppLayout></ProtectedRoute>} />
-              <Route path="/coordinator/allocate"  element={<ProtectedRoute roles={['lecturer']}><AppLayout><CoordinatorAllocatePage /></AppLayout></ProtectedRoute>} />
 
               {/* Weekly Summaries */}
               <Route path="/intern/weekly-summary" element={<ProtectedRoute roles={['intern']}><AppLayout><WeeklySummaryList /></AppLayout></ProtectedRoute>} />

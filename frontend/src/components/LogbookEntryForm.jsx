@@ -21,14 +21,15 @@ export default function LogbookEntryForm() {
     lessons_learned: '',
   })
   const [logId, setLogId] = useState(id || null)
-  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [fetching, setFetching] = useState(!!id)
   const [showPII, setShowPII] = useState(false)
   const [errors, setErrors] = useState({})
   const [assessment, setAssessment] = useState(null)
   const [assessing, setAssessing] = useState(false)
 
-  const { saveStatus, savedAt } = useAutosave(form, logId, setLogId, loading)
+  const { saveStatus, savedAt } = useAutosave(form, logId, setLogId, saving || submitting)
   const [pendingDraft, setPendingDraft] = useState(null)
 
   // Load existing draft when editing, or resume today's draft in new-entry mode
@@ -132,7 +133,7 @@ export default function LogbookEntryForm() {
       setAssessment(data)
       showToast('Assessment complete', 'success')
     } catch (err) {
-      showToast('Failed to assess entry', 'error')
+      showToast(err.response?.data?.detail || 'Failed to assess entry', 'error')
     } finally {
       setAssessing(false)
     }
@@ -140,7 +141,7 @@ export default function LogbookEntryForm() {
 
   const saveDraft = async () => {
     if (!validate()) return null
-    setLoading(true)
+    setSaving(true)
     try {
       let data
       if (logId) {
@@ -155,13 +156,13 @@ export default function LogbookEntryForm() {
       showToast(err.response?.data?.detail || 'Save failed', 'error')
       return null
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }
 
   const handleSubmit = async () => {
     if (!validate()) return
-    setLoading(true)
+    setSubmitting(true)
     try {
       const payload = {
         ...form,
@@ -177,7 +178,7 @@ export default function LogbookEntryForm() {
     } catch (err) {
       showToast(err.response?.data?.detail || 'Submission failed', 'error')
     } finally {
-      setLoading(false)
+      setSubmitting(false)
     }
   }
 
@@ -348,23 +349,23 @@ export default function LogbookEntryForm() {
               boxShadow: '0 4px 6px -1px rgba(139, 92, 246, 0.3)' 
             }} 
             onClick={handleAssess} 
-            disabled={loading || assessing} 
+            disabled={saving || submitting || assessing} 
             type="button"
           >
             {assessing ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><Wand2 size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Pre-Assess with AI</>}
           </button>
-          <button type="button" className="btn btn-secondary" onClick={saveDraft} disabled={loading || assessing}>
-            {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><Save size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Save Draft</>}
+          <button type="button" className="btn btn-secondary" onClick={saveDraft} disabled={saving || submitting || assessing}>
+            {saving ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><Save size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Save Draft</>}
           </button>
           <button
             type="button"
             className="btn btn-primary"
             onClick={handleSubmit}
-            disabled={loading}
+            disabled={saving || submitting}
           >
-            {loading ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><Send size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Submit for Approval</>}
+            {submitting ? <span className="spinner spinner-sm" style={{ borderTopColor: '#FFD700' }} /> : <><Send size={16} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} /> Submit for Approval</>}
           </button>
-          <button className="btn btn-outline" onClick={() => navigate('/intern/logs')} disabled={loading}>
+          <button className="btn btn-outline" onClick={() => navigate('/intern/logs')} disabled={saving || submitting}>
             Cancel
           </button>
         </div>

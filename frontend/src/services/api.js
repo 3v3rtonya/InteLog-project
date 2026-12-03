@@ -181,12 +181,6 @@ export const apiAdminListSummaries = (params) => api.get('/admin/weekly-summarie
 // Intern performance
 export const apiGetPerformanceSummary = () => api.get('/intern/performance-summary')
 
-// Coordinator
+// Coordinator (admin-side promote/demote only; coordinator portal routes removed)
 export const apiPromoteCoordinator  = (id) => api.post(`/admin/users/${id}/promote-coordinator`)
 export const apiDemoteCoordinator   = (id) => api.post(`/admin/users/${id}/demote-coordinator`)
-export const apiCoordinatorStats    = () => api.get('/coordinator/stats')
-export const apiCoordinatorUsers    = (params) => api.get('/coordinator/users', { params })
-export const apiCoordinatorPending  = (params) => api.get('/coordinator/pending', { params })
-export const apiCoordinatorApprove  = (id) => api.post(`/coordinator/approve/${id}`)
-export const apiCoordinatorAssign   = (d) => api.post('/coordinator/assign-intern', d)
-export const apiCoordinatorLogs     = (params) => api.get('/coordinator/logs', { params })

@@ -4,7 +4,7 @@ import { useAuth } from '../App'
 import { SidebarContext } from '../context/SidebarContext'
 import {
   Home, BookOpen, BarChart, ClipboardList,
-  Users, MapPin, Calendar, GraduationCap, Clock,
+  Users, MapPin, GraduationCap, Clock,
   User, AlertTriangle, ChevronLeft, ChevronRight
 , FileText } from 'lucide-react'
 
@@ -19,7 +19,6 @@ const SUPERVISOR_LINKS = [
   { to: '/supervisor/logs',      label: 'Pending Logs',     icon: <ClipboardList size={20} /> },
   { to: '/supervisor/interns',   label: 'My Interns',       icon: <Users size={20} /> },
   { to: '/supervisor/location',  label: 'Office Location',  icon: <MapPin size={20} /> },
-  { to: '/supervisor/calendar',  label: 'Non-Working Days', icon: <Calendar size={20} /> },
   { to: '/supervisor/weekly-summaries',  label: 'Weekly Summaries', icon: <FileText size={20} /> },
 ]
 const LECTURER_LINKS = [
